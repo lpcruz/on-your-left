@@ -42,10 +42,10 @@ describe('interval workout', () => {
     expect(text).toContain('1. 400m · 1:12 (4:49/mi)');
     expect(text).toContain('6. 400m · 1:09');
   });
-  it('labels warm-up, cool-down, rest', () => {
+  it('labels warm-up, cool-down, rec', () => {
     expect(text).toContain('Warm-up: 16:00 · 2.00 mi · 8:00/mi');
     expect(text).toContain('Cool-down: 9:20');
-    expect(text).toContain('↳ rest 1:30');
+    expect(text).toContain('↳ rec 1:30');
   });
   it('summarises repeated reps', () => {
     expect(text).toContain('6×400m: avg 1:11 · fastest 1:09 · slowest 1:13');

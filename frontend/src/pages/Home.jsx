@@ -7,9 +7,9 @@ const API = import.meta.env.VITE_API_BASE ?? '';
 const SAMPLE = `⏱ WORKOUT SPLITS
 Warm-up: 16:00 · 2.00 mi · 8:00/mi
 1. 400m · 1:12 (4:50/mi)
-   ↳ rest 1:30 · 0.12 mi
+   ↳ rec 1:30 · 0.12 mi
 2. 400m · 1:11 (4:46/mi)
-   ↳ rest 1:30 · 0.12 mi
+   ↳ rec 1:30 · 0.12 mi
 3. 400m · 1:10 (4:42/mi)
 Cool-down: 9:20 · 1.00 mi · 9:20/mi
 

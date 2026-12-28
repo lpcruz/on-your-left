@@ -8,7 +8,7 @@
  *    is shown as that rep with its time:       "400m · 1:12 (4:50/mi)"
  *  - Any other lap (time-based tempo, hill sprint, fartlek surge…) is shown
  *    with time, distance and average mile pace: "20:00 · 3.04 mi · 6:35/mi"
- *  - Slow laps around the work are labelled warm-up / rest / cool-down.
+ *  - Slow laps around the work are labelled warm-up / rec / cool-down.
  *
  * Note: Strava's API only exposes whole seconds for lap times.
  */
@@ -183,7 +183,7 @@ export function buildSplitsBlock(rawLaps) {
       if (lap.role === 'work') lines.push(workLine(++n, lap));
       else if (lap.role === 'warmup') lines.push(easyLine('Warm-up:', lap));
       else if (lap.role === 'cooldown') lines.push(easyLine('Cool-down:', lap));
-      else if (includeRests) lines.push(easyLine('   ↳ rest', lap));
+      else if (includeRests) lines.push(easyLine('   ↳ rec', lap));
     }
     const summaries = repSummaries(laps.filter((l) => l.role === 'work'));
     if (summaries.length) lines.push('', ...summaries);

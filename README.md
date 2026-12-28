@@ -8,7 +8,7 @@ Label a run **Workout** on Strava and On Your Left appends the lap splits to the
 ⏱ WORKOUT SPLITS
 Warm-up: 16:00 · 2.00 mi · 8:00/mi
 1. 400m · 1:12 (4:50/mi)
-   ↳ rest 1:30 · 0.12 mi · 12:04/mi
+   ↳ rec 1:30 · 0.12 mi · 12:04/mi
 2. 400m · 1:11 (4:46/mi)
 ...
 Cool-down: 9:20 · 1.00 mi · 9:20/mi
@@ -19,7 +19,7 @@ Cool-down: 9:20 · 1.00 mi · 9:20/mi
 
 - **Distance reps** (200m, 400m, 800m, 1k, mile…) show the lap time.
 - **Everything else** — tempo for time, hill sprints, fartlek — shows each lap's time, distance and average mile pace: `1. 20:00 · 3.04 mi · 6:35/mi`.
-- Slow laps around the work are labelled warm-up / rest / cool-down.
+- Slow laps around the work are labelled warm-up / rec / cool-down.
 - Your own description text is preserved; the block is replaced in place on re-runs.
 
 A run counts as a workout when Strava's workout type is **Workout**, or the title contains "workout".
