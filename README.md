@@ -1,22 +1,39 @@
 # On Your Left
-Waze for runners. Know how crowded a route is before you show up.
+Exact workout splits, written to your Strava description automatically — so your coach never has to ask.
 
 ## What is this?
-You know that feeling when you show up to run and the path is shoulder-to-shoulder with strollers, dog walkers, and people walking five-wide with headphones in? Yeah. This fixes that.
+Label a run **Workout** on Strava and On Your Left appends the lap splits to the activity description:
 
-On Your Left is a crowdsourced crowd tracker for running routes. Runners report conditions in real time — Clear, Buzzing, or Packed — and we blend that with historical data so the app is never empty.
+```
+⏱ WORKOUT SPLITS
+Warm-up: 16:00 · 2.00 mi · 8:00/mi
+1. 400m · 1:12 (4:50/mi)
+   ↳ rest 1:30 · 0.12 mi · 12:04/mi
+2. 400m · 1:11 (4:46/mi)
+...
+Cool-down: 9:20 · 1.00 mi · 9:20/mi
+
+8×400m: avg 1:11 · fastest 1:09 · slowest 1:13
+— auto-posted by On Your Left
+```
+
+- **Distance reps** (200m, 400m, 800m, 1k, mile…) show the lap time.
+- **Everything else** — tempo for time, hill sprints, fartlek — shows each lap's time, distance and average mile pace: `1. 20:00 · 3.04 mi · 6:35/mi`.
+- Slow laps around the work are labelled warm-up / rest / cool-down.
+- Your own description text is preserved; the block is replaced in place on re-runs.
+
+A run counts as a workout when Strava's workout type is **Workout**, or the title contains "workout".
 
 ## How it works
-- Auto-detects your location and shows nearby parks, tracks, and trails
-- Each route shows its current crowd status based on real reports from the last 4 hours
-- No accounts, no friction — tap a button and go
-- Falls back to estimated conditions (based on Strava data + time of day) when there are no recent reports
+Strava webhook → `POST /webhook/strava` → fetch activity + laps → `lib/splits.js` formats → `PUT` the description.
+We handle both `create` and `update` events, since the type is usually set after upload. A dashboard (`/profile`) has an on/off switch, a "scan last 14 days" button, and history.
+
+## Limitations
+- Strava's API reports lap times in **whole seconds** — no tenths.
+- Splits are only as good as the laps on the activity (manual lap presses or a structured workout on the watch).
+- Miles for pace; rep distances in metres.
 
 ## Stack
-React + Vite, Node/Express, PostgreSQL (Supabase), Mapbox, Strava API — deployed on Heroku.
+React + Vite, Node/Express, PostgreSQL (Supabase), Strava API — deployed on Heroku.
 
-## Live
-[on-your-left-9393087aafb0.herokuapp.com](https://on-your-left-9393087aafb0.herokuapp.com)
-
-## Feedback
-If you found a bug, a missing route, or just want to tell us the path was absolutely packed — [open an issue](https://github.com/lpcruz/on-your-left/issues/new).
+See [SETUP.md](SETUP.md) to run it.

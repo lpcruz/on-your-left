@@ -18,7 +18,7 @@ const DIST = join(__dirname, '../..', 'frontend/dist');
 const isProd = process.env.NODE_ENV === 'production';
 
 app.use(helmet({
-  contentSecurityPolicy: false, // Mapbox GL needs inline styles/workers
+  contentSecurityPolicy: false, // Vite-built SPA served from the same origin
 }));
 
 // In production the frontend is served from the same origin — no CORS needed for it.

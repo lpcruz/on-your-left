@@ -13,9 +13,7 @@
     "start": "node backend/src/server.js",
     "heroku-postbuild": "npm install --prefix frontend --include=dev && npm run build --prefix frontend && npm install --prefix backend",
     "db:setup": "npm run db:setup --prefix backend",
-    "db:seed": "npm run db:seed --prefix backend",
-    "strava:auth": "npm run strava:auth --prefix backend",
-    "strava:sync": "npm run strava:sync --prefix backend"
+    "strava:subscribe": "npm run strava:subscribe --prefix backend --"
   },
   "devDependencies": {
     "concurrently": "^9.1.2"
