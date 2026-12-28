@@ -1,22 +1,30 @@
 /**
- * Turn Strava laps into a coach-readable splits block.
+ * Turn Strava laps into a one-line, coach-readable splits summary.
  *
  * Pure functions only — no I/O — so the formatting rules are easy to test.
  *
- * Rules:
- *  - A lap whose distance is ~a standard rep distance (200m, 400m, 1k, mile…)
- *    is shown as that rep with its time:       "400m · 1:12 (4:50/mi)"
- *  - Any other lap (time-based tempo, hill sprint, fartlek surge…) is shown
- *    with time, distance and average mile pace: "20:00 · 3.04 mi · 6:35/mi"
- *  - Slow laps around the work are labelled warm-up / rec / cool-down.
+ *   ⏱ 400m: 1:12, 1:11, 1:13 | 800m: 2:30, 2:28
+ *   ⏱ 20:00 @ 6:35/mi
+ *   ⏱ 0:28 @ 3:50/mi, 0:29 @ 3:55/mi
+ *
+ * - Laps near a standard rep distance (200m, 400m, 1k, mile…) show just the
+ *   times, grouped by distance.
+ * - Any other lap (tempo for time, hill sprint, fartlek) shows time @ average
+ *   mile pace.
+ * - Warm-up, cool-down and recovery laps are left out. Many athletes record
+ *   those as separate activities, and the coach only needs the work.
  *
  * Note: Strava's API only exposes whole seconds for lap times.
  */
 
 export const METERS_PER_MILE = 1609.344;
 
-export const START_MARKER = '⏱ WORKOUT SPLITS';
-export const END_MARKER = '— auto-posted by On Your Left';
+/** Every line we write starts with this, which is how we find it again. */
+export const LINE_PREFIX = '⏱ ';
+
+// Multi-line block written by earlier versions; still recognised so it gets replaced.
+const LEGACY_START = '⏱ WORKOUT SPLITS';
+const LEGACY_END = '— auto-posted by On Your Left';
 
 // Strava's description limit isn't documented; stay comfortably under 2000.
 const MAX_BLOCK_CHARS = 1800;
@@ -136,79 +144,49 @@ export function classifyLaps(rawLaps) {
 
 // ── Rendering ───────────────────────────────────────────────────────────────
 
-function workLine(n, lap) {
-  const pace = formatPace(lap.paceSeconds, lap.meters);
-  if (lap.std) {
-    return `${n}. ${lap.std.label} · ${formatDuration(lap.seconds)}${pace ? ` (${pace}/mi)` : ''}`;
-  }
-  return `${n}. ${formatDuration(lap.seconds)} · ${formatMiles(lap.meters)}${pace ? ` · ${pace}/mi` : ''}`;
-}
-
-function easyLine(prefix, lap) {
-  const pace = formatPace(lap.paceSeconds, lap.meters);
-  return `${prefix} ${formatDuration(lap.seconds)} · ${formatMiles(lap.meters)}${pace ? ` · ${pace}/mi` : ''}`;
-}
-
-/** "8×400m: avg 1:12 · fastest 1:11 · slowest 1:14" for repeated standard reps. */
-function repSummaries(workLaps) {
-  const groups = new Map();
-  for (const lap of workLaps) {
-    if (!lap.std) continue;
-    if (!groups.has(lap.std.label)) groups.set(lap.std.label, []);
-    groups.get(lap.std.label).push(lap.seconds);
-  }
-  const out = [];
-  for (const [label, times] of groups) {
-    if (times.length < 2) continue;
-    const avg = times.reduce((a, b) => a + b, 0) / times.length;
-    out.push(
-      `${times.length}×${label}: avg ${formatDuration(avg)} · fastest ${formatDuration(Math.min(...times))} · slowest ${formatDuration(Math.max(...times))}`
-    );
-  }
-  return out;
-}
-
 /**
- * Build the splits block from Strava laps. Returns null if there's nothing
- * worth writing (fewer than two usable laps).
+ * One line of work laps. Consecutive laps with the same standard distance are
+ * grouped ("400m: 1:12, 1:11"); consecutive non-standard laps are grouped as
+ * "time @ pace". Recovery/warm-up/cool-down laps are skipped.
+ * Returns null if there are no work laps.
  */
 export function buildSplitsBlock(rawLaps) {
-  const laps = classifyLaps(rawLaps ?? []);
-  if (laps.length < 2) return null;
+  const work = classifyLaps(rawLaps ?? []).filter((l) => l.role === 'work');
+  if (work.length === 0) return null;
 
-  const render = (includeRests) => {
-    const lines = [START_MARKER];
-    let n = 0;
-    for (const lap of laps) {
-      if (lap.role === 'work') lines.push(workLine(++n, lap));
-      else if (lap.role === 'warmup') lines.push(easyLine('Warm-up:', lap));
-      else if (lap.role === 'cooldown') lines.push(easyLine('Cool-down:', lap));
-      else if (includeRests) lines.push(easyLine('   ↳ rec', lap));
-    }
-    const summaries = repSummaries(laps.filter((l) => l.role === 'work'));
-    if (summaries.length) lines.push('', ...summaries);
-    lines.push(END_MARKER);
-    return lines.join('\n');
-  };
+  const groups = [];
+  for (const lap of work) {
+    const key = lap.std ? lap.std.label : null;
+    const prev = groups[groups.length - 1];
+    const item = key
+      ? formatDuration(lap.seconds)
+      : `${formatDuration(lap.seconds)} @ ${formatPace(lap.paceSeconds, lap.meters)}/mi`;
+    if (prev && prev.key === key) prev.items.push(item);
+    else groups.push({ key, items: [item] });
+  }
 
-  let text = render(true);
-  if (text.length > MAX_BLOCK_CHARS) text = render(false);
+  const parts = groups.map((g) => (g.key ? `${g.key}: ${g.items.join(', ')}` : g.items.join(', ')));
+  let text = LINE_PREFIX + parts.join(' | ');
+
   if (text.length > MAX_BLOCK_CHARS) {
-    text = text.slice(0, MAX_BLOCK_CHARS - END_MARKER.length - 3).trimEnd() + `\n…\n${END_MARKER}`;
+    text = text.slice(0, MAX_BLOCK_CHARS);
+    text = text.slice(0, text.lastIndexOf(', ')) + ' …';
   }
   return text;
 }
 
 // ── Description merging ─────────────────────────────────────────────────────
 
-const BLOCK_RE = new RegExp(
-  `${START_MARKER}[\\s\\S]*?${END_MARKER.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`
+const LEGACY_RE = new RegExp(
+  `${LEGACY_START}[\\s\\S]*?${LEGACY_END.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`
 );
+const LINE_RE = new RegExp(`^${LINE_PREFIX}.*$`, 'm');
 
-/** Replace our previous block in an existing description, or append a new one. */
+/** Replace our previous splits (old block or new line) in a description, or append. */
 export function mergeIntoDescription(existing, block) {
   const current = existing ?? '';
-  if (BLOCK_RE.test(current)) return current.replace(BLOCK_RE, () => block);
+  if (LEGACY_RE.test(current)) return current.replace(LEGACY_RE, () => block);
+  if (LINE_RE.test(current)) return current.replace(LINE_RE, () => block);
   return current.trim() ? `${current.trimEnd()}\n\n${block}` : block;
 }
 

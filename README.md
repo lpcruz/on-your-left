@@ -2,25 +2,18 @@
 Exact workout splits, written to your Strava description automatically — so your coach never has to ask.
 
 ## What is this?
-Label a run **Workout** on Strava and On Your Left appends the lap splits to the activity description:
+Label a run **Workout** on Strava and On Your Left adds one line of splits to the activity description:
 
 ```
-⏱ WORKOUT SPLITS
-Warm-up: 16:00 · 2.00 mi · 8:00/mi
-1. 400m · 1:12 (4:50/mi)
-   ↳ rec 1:30 · 0.12 mi · 12:04/mi
-2. 400m · 1:11 (4:46/mi)
-...
-Cool-down: 9:20 · 1.00 mi · 9:20/mi
-
-8×400m: avg 1:11 · fastest 1:09 · slowest 1:13
-— auto-posted by On Your Left
+⏱ 400m: 1:12, 1:11, 1:13, 1:12, 1:10, 1:09, 1:11, 1:10
+⏱ 20:00 @ 6:35/mi
+⏱ 3:00 @ 5:40/mi, 2:00 @ 5:25/mi, 1:00 @ 5:05/mi
 ```
 
-- **Distance reps** (200m, 400m, 800m, 1k, mile…) show the lap time.
-- **Everything else** — tempo for time, hill sprints, fartlek — shows each lap's time, distance and average mile pace: `1. 20:00 · 3.04 mi · 6:35/mi`.
-- Slow laps around the work are labelled warm-up / rec / cool-down.
-- Your own description text is preserved; the block is replaced in place on re-runs.
+- **Distance reps** (200m, 400m, 800m, 1k, mile…) show the lap times, grouped by distance; a ladder reads `400m: 1:10 | 800m: 2:30, 2:28`.
+- **Everything else** — tempo for time, hill sprints, fartlek — shows each lap as time @ average mile pace.
+- Warm-up, cool-down and recovery laps are left out (many athletes record warm-up/cool-down as separate activities).
+- Your own description text is preserved; the line is replaced in place on re-runs.
 
 A run counts as a workout when Strava's workout type is **Workout**, or the title contains "workout".
 

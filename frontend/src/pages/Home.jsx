@@ -4,18 +4,11 @@ import Header from '../components/Header.jsx';
 
 const API = import.meta.env.VITE_API_BASE ?? '';
 
-const SAMPLE = `⏱ WORKOUT SPLITS
-Warm-up: 16:00 · 2.00 mi · 8:00/mi
-1. 400m · 1:12 (4:50/mi)
-   ↳ rec 1:30 · 0.12 mi
-2. 400m · 1:11 (4:46/mi)
-   ↳ rec 1:30 · 0.12 mi
-3. 400m · 1:10 (4:42/mi)
-Cool-down: 9:20 · 1.00 mi · 9:20/mi
-
-3×400m: avg 1:11 · fastest 1:10 · slowest 1:12`;
-
-const TEMPO = `1. 20:00 · 3.04 mi · 6:35/mi`;
+const SAMPLES = [
+  { label: '8 × 400m intervals', text: '⏱ 400m: 1:12, 1:11, 1:13, 1:12, 1:10, 1:09, 1:11, 1:10' },
+  { label: 'Tempo for time', text: '⏱ 20:00 @ 6:35/mi' },
+  { label: 'Fartlek', text: '⏱ 3:00 @ 5:40/mi, 2:00 @ 5:25/mi, 1:00 @ 5:05/mi' },
+];
 
 export default function Home() {
   const { user, loading } = useAuth();
@@ -40,8 +33,8 @@ export default function Home() {
           </h2>
           <p className="text-gray-600 dark:text-gray-400 text-sm leading-relaxed">
             Label a run <strong>Workout</strong> on Strava and On Your Left writes the lap splits into the
-            activity description. Distance reps show the time (400m · 1:12). Tempos, hill sprints and fartleks
-            show each lap's time, distance and average mile pace.
+            activity description. Distance reps show each time. Tempos, hill sprints and fartleks show each lap's time
+            and average mile pace — one line, no clutter.
           </p>
           <a
             href={`${API}/auth/strava`}
@@ -51,11 +44,13 @@ export default function Home() {
           </a>
         </section>
 
-        <section className="space-y-2">
-          <h3 className="text-xs font-semibold uppercase tracking-wide text-gray-500">Intervals</h3>
-          <pre className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-2xl p-4 text-xs leading-relaxed overflow-x-auto text-gray-800 dark:text-gray-200">{SAMPLE}</pre>
-          <h3 className="text-xs font-semibold uppercase tracking-wide text-gray-500 pt-2">Tempo for time</h3>
-          <pre className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-2xl p-4 text-xs overflow-x-auto text-gray-800 dark:text-gray-200">{TEMPO}</pre>
+        <section className="space-y-3">
+          {SAMPLES.map((x) => (
+            <div key={x.label}>
+              <h3 className="text-xs font-semibold uppercase tracking-wide text-gray-500 mb-1">{x.label}</h3>
+              <p className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-2xl px-4 py-3 text-sm text-gray-800 dark:text-gray-200">{x.text}</p>
+            </div>
+          ))}
         </section>
       </main>
     </div>

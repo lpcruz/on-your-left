@@ -34,7 +34,7 @@ describe('processActivity', () => {
     const r = await processActivity(user, 99);
     expect(r.status).toBe('updated');
     expect(puts).toHaveLength(1);
-    expect(puts[0].description.startsWith('felt good\n\n⏱ WORKOUT SPLITS')).toBe(true);
+    expect(puts[0].description.startsWith('felt good\n\n⏱ 400m: ')).toBe(true);
   });
 
   it('skips on the echo webhook our own write triggers (no loop)', async () => {
@@ -51,14 +51,14 @@ describe('processActivity', () => {
   });
 
   it('skips workouts with no usable laps', async () => {
-    activity.laps = [laps[0]];
+    activity.laps = [{ distance: 0, elapsed_time: 0 }];
     expect((await processActivity(user, 99)).status).toBe('skipped-no-laps');
   });
 
   it('dry run returns text and writes nothing', async () => {
     const r = await processActivity(user, 99, { dryRun: true });
     expect(r.status).toBe('preview');
-    expect(r.text).toContain('400m');
+    expect(r.text).toBe('⏱ 400m: 1:12, 1:11');
     expect(puts).toHaveLength(0);
   });
 });
