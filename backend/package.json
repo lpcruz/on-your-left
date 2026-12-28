@@ -1,19 +1,16 @@
 {
   "name": "on-your-left-backend",
   "version": "1.0.0",
-  "description": "API server for on-your-left runner traffic app",
+  "description": "Auto-writes precise workout splits into Strava activity descriptions",
   "main": "src/server.js",
   "type": "module",
   "scripts": {
     "dev": "nodemon src/server.js",
     "start": "node src/server.js",
     "db:setup": "node src/db/setup.js",
-    "db:seed": "node src/db/seed.js",
-    "routes:seed": "node src/db/seed-routes.js",
-    "strava:auth": "node src/strava/auth.js",
-    "strava:sync": "node src/strava/sync.js",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "strava:subscribe": "node src/strava/subscribe.js"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.104.1",

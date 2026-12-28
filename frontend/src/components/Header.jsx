@@ -68,7 +68,7 @@ function UserMenu({ user, logout }) {
             onClick={() => { setOpen(false); navigate('/profile'); }}
             className="w-full text-left px-4 py-3 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
           >
-            Your profile
+            Your workouts
           </button>
           <button
             onClick={() => { setOpen(false); logout(); }}
@@ -116,7 +116,7 @@ export default function Header({ title, showBack = false }) {
             {title || 'On Your Left'}
           </h1>
           {!title && (
-            <p className="text-xs text-gray-500 leading-tight">Running routes near you</p>
+            <p className="text-xs text-gray-500 leading-tight">Workout splits for Strava</p>
           )}
         </div>
 

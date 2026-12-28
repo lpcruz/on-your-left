@@ -1,8 +1,8 @@
 /**
  * Strava OAuth for end-users.
  * Scope: read + activity:read_all + activity:write
- *   - activity:read_all  → needed for Phase 2 webhook activity fetch
- *   - activity:write     → needed for Phase 3 auto-description
+ *   - activity:read_all  → needed to fetch laps for webhook-delivered activities
+ *   - activity:write     → needed to write splits into the description
  *
  * Flow:
  *   GET /auth/strava          → redirect to Strava consent page
