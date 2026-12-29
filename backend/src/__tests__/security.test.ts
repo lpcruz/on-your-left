@@ -15,7 +15,7 @@ vi.mock('../db/client.ts', () => ({
   default: {
     from: () => ({
       upsert: (row: unknown) => { upserts.push(row); return { select: () => ({ single: async () => ({ data: { id: 1, strava_athlete_id: 9, name: 'A B' }, error: null }) }) }; },
-      select: () => ({ eq: () => ({ single: async () => ({ data: { id: 1, strava_athlete_id: 9, access_token: 'a', refresh_token: 'r', token_expires_at: 9e9, auto_describe: true, auto_title: false } }) }) }),
+      select: () => ({ eq: () => ({ single: async () => ({ data: { id: 1, strava_athlete_id: 9, access_token: 'a', refresh_token: 'r', token_expires_at: 9e9, auto_describe: true, auto_title: false } }), maybeSingle: async () => ({ data: null }) }), then: (resolve: (v: unknown) => void) => resolve({ count: 0, error: null }) }),
     }),
   },
 }));

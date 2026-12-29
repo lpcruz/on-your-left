@@ -20,7 +20,8 @@ import { readFlag } from '../db/prefs.ts';
 import { isAdminAthlete } from '../middleware/requireAdmin.ts';
 import requireUser from '../middleware/requireUser.ts';
 import { encryptSecret } from '../lib/crypto.ts';
-import { disconnectUser } from '../strava/disconnect.ts';
+import { deauthorize, disconnectUser } from '../strava/disconnect.ts';
+import { PASS_COOKIE, PASS_MAX_AGE, hasPass, inviteCode, inviteMatches, seatsFull, signPass } from '../lib/access.ts';
 
 const router = Router();
 
@@ -79,8 +80,22 @@ function stateMatches(expected: unknown, actual: unknown): boolean {
 }
 
 // ── GET /auth/strava ──────────────────────────────────────────────────────────
-router.get('/strava', (_req, res) => {
+// Public, and only booleans: lets the home page show "full" / "invite only" instead of a dead button.
+router.get('/status', async (_req, res) => {
+  res.json({ full: await seatsFull(), inviteOnly: inviteCode() !== null });
+});
+
+router.get('/strava', (req, res) => {
   if (!CLIENT_ID) return res.status(503).json({ error: 'Strava not configured' });
+
+  // Invite-only (INVITE_CODE set): a valid ?invite= link, or a browser that was invited or has signed in before.
+  if (inviteCode() !== null) {
+    if (inviteMatches(req.query.invite)) {
+      res.cookie(PASS_COOKIE, signPass(), { httpOnly: true, sameSite: 'lax', secure: IS_PROD, maxAge: PASS_MAX_AGE });
+    } else if (!hasPass(req.cookies?.[PASS_COOKIE])) {
+      return res.redirect(`${FRONTEND_URL}?auth=invite`);
+    }
+  }
 
   const state = randomBytes(16).toString('hex');
   res.cookie(STATE_COOKIE, state, { httpOnly: true, sameSite: 'lax', secure: IS_PROD, maxAge: STATE_MAX_AGE });
@@ -138,6 +153,18 @@ router.get('/strava/callback', async (req, res) => {
 
     const athlete = tokenData.athlete;
 
+    // Only a brand-new athlete needs a seat or an invite; people who already have an account always get back in.
+    // A refused newcomer has just authorized us on Strava, so revoke that straight away to free their seat there too.
+    const { data: existing } = await supabase.from('users').select('id').eq('strava_athlete_id', athlete.id).maybeSingle();
+    if (!existing) {
+      const needsInvite = inviteCode() !== null && !hasPass(req.cookies?.[PASS_COOKIE]);
+      const refusal = needsInvite ? 'invite' : (await seatsFull()) ? 'full' : null;
+      if (refusal) {
+        await deauthorize(tokenData.access_token).catch(() => false);
+        return res.redirect(`${FRONTEND_URL}?auth=${refusal}`);
+      }
+    }
+
     // Upsert user in DB
     const { data: user, error: dbErr } = await supabase
       .from('users')
@@ -174,6 +201,7 @@ router.get('/strava/callback', async (req, res) => {
       { expiresIn: '30d' }
     );
 
+    res.cookie(PASS_COOKIE, signPass(), { httpOnly: true, sameSite: 'lax', secure: IS_PROD, maxAge: PASS_MAX_AGE });
     res.cookie('pahina_session', token, { httpOnly: true, sameSite: 'lax', secure: IS_PROD, maxAge: SESSION_MAX_AGE });
     res.redirect(`${FRONTEND_URL}/profile?auth=success`);
   } catch (err) {
