@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  buildSplitsBlock, classifyLaps, formatDuration, formatPace,
+  buildSplitsBlock, formatSplit, classifyLaps, formatDuration, formatPace,
   isWorkoutRun, matchStandardDistance, mergeIntoDescription,
 } from '../lib/splits.ts';
 
@@ -39,7 +39,7 @@ describe('formatting', () => {
 describe('interval workout', () => {
   const text = buildSplitsBlock(intervals());
   it('has no emoji or label and is one line of times grouped by distance', () => {
-    expect(text).toBe('400m 1:12, 1:11, 1:13, 1:12, 1:10, 1:09');
+    expect(text).toBe('1:12, 1:11, 1:13, 1:12, 1:10, 1:09');
     expect(text).not.toContain('\n');
     expect(text).not.toMatch(/\p{Extended_Pictographic}/u);
   });
@@ -51,26 +51,27 @@ describe('interval workout', () => {
 describe('ladder', () => {
   it('separates groups with |', () => {
     const text = buildSplitsBlock([lap(400, 70), lap(200, 90), lap(800, 150), lap(200, 90), lap(800, 148), lap(200, 90), lap(MI, 560)]);
-    expect(text).toBe('400m 1:10 | 800m 2:30, 2:28');
+    expect(text).toBe('1:10, 2:30, 2:28');
+    expect(text).not.toContain('|');
   });
 });
 
 describe('time-based tempo', () => {
   it('shows time @ average mile pace', () => {
-    expect(buildSplitsBlock([lap(MI * 1.5, 720), lap(MI * 3.04, 1200), lap(MI, 600)])).toBe('20:00 @ 6:35/mi');
+    expect(buildSplitsBlock([lap(MI * 1.5, 720), lap(MI * 3.04, 1200), lap(MI, 600)])).toBe('20:00');
   });
   it('works when warm-up/cool-down were recorded separately (single lap)', () => {
-    expect(buildSplitsBlock([lap(MI * 3.04, 1200)])).toBe('20:00 @ 6:35/mi');
+    expect(buildSplitsBlock([lap(MI * 3.04, 1200)])).toBe('20:00');
   });
   it('still reads as time-based when distance lands near a standard (5k)', () => {
-    expect(buildSplitsBlock([lap(MI, 560), lap(5000, 1200), lap(MI, 600)])).toBe('20:00 @ 6:26/mi');
+    expect(buildSplitsBlock([lap(MI, 560), lap(5000, 1200), lap(MI, 600)])).toBe('20:00');
   });
 });
 
 describe('fartlek / hill sprints at non-standard distances', () => {
   it('lists each lap as time @ pace', () => {
     const text = buildSplitsBlock([lap(MI, 600), lap(260, 60), lap(300, 150), lap(270, 62), lap(300, 150), lap(MI, 620)]);
-    expect(text).toBe('1:00 @ 6:11/mi, 1:02 @ 6:10/mi');
+    expect(text).toBe('1:00, 1:02');
   });
 });
 
@@ -91,8 +92,22 @@ describe('edge cases', () => {
   });
 });
 
+describe('flat splits line', () => {
+  it('formatSplit uses bare seconds under a minute, m:ss after', () => {
+    expect([formatSplit(36), formatSplit(59.6), formatSplit(60), formatSplit(113), formatSplit(1200)])
+      .toEqual(['36', '1:00', '1:00', '1:53', '20:00']);
+  });
+  it('mixed distances and paces collapse to one comma-separated list of times', () => {
+    const text = buildSplitsBlock([
+      lap(200, 36), lap(210, 35), lap(600, 113), lap(600, 111), lap(400, 74), lap(400, 74), lap(400, 75),
+    ]);
+    expect(text).toBe('36, 35, 1:53, 1:51, 1:14, 1:14, 1:15');
+    expect(text).not.toMatch(/[|@]|\d+m\b/);
+  });
+});
+
 describe('mergeIntoDescription', () => {
-  const line = '400m 1:12, 1:11';
+  const line = '1:12, 1:11';
   it('appends after existing text', () => {
     expect(mergeIntoDescription('felt great', line)).toBe(`felt great\n\n${line}`);
   });
@@ -100,7 +115,7 @@ describe('mergeIntoDescription', () => {
     expect(mergeIntoDescription(null, line)).toBe(line);
   });
   it('replaces a previous line in place, keeping user text on both sides', () => {
-    const old = 'before\n400m 1:20\nafter $& text';
+    const old = 'before\n1:20\nafter $& text';
     expect(mergeIntoDescription(old, line)).toBe(`before\n${line}\nafter $& text`);
   });
   it('replaces the old multi-line block from earlier versions', () => {
@@ -108,10 +123,12 @@ describe('mergeIntoDescription', () => {
     expect(mergeIntoDescription(old, line)).toBe(`hi\n\n${line}\nbye`);
   });
   it('only matches lines that are purely our numbers', () => {
-    for (const mine of ['7:30, 7:15, 7:00', '20:00 @ 6:35/mi', '400m 1:10 | 800m 2:30, 2:28', '1:00 @ 6:11/mi, 1:02 @ 6:10/mi', '400m 1:12, 1:11 …']) {
+    for (const mine of ['7:30, 7:15, 7:00', '36, 35, 1:53, 1:51', '36', '20:00', '1:12, 1:11 …',
+      // lines written by earlier versions
+      '20:00 @ 6:35/mi', '400m 1:10 | 800m 2:30, 2:28', '1:00 @ 6:11/mi, 1:02 @ 6:10/mi', '400m 1:12, 1:11 …']) {
       expect(mergeIntoDescription(`hi\n${mine}\nbye`, line)).toBe(`hi\n${line}\nbye`);
     }
-    for (const theirs of ['Felt great, 7:30 pace', 'Ran 6:30 / mile', 'Splits: 7:30, 7:15', 'Hit 5k in 20:00!', 'rec 1:30']) {
+    for (const theirs of ['Felt great, 7:30 pace', 'Ran 6:30 / mile', 'Splits: 7:30, 7:15', 'Hit 5k in 20:00!', 'rec 1:30', 'Week 12', '2024 plan', '36 reps of fun']) {
       expect(mergeIntoDescription(theirs, line)).toBe(`${theirs}\n\n${line}`);
     }
   });
@@ -132,7 +149,7 @@ describe('cutdown / progression', () => {
   });
   it('still drops recoveries on equal-distance on/off intervals', () => {
     const laps = Array.from({ length: 8 }, (_, i) => (i % 2 ? lap(400, 120) : lap(400, 72)));
-    expect(buildSplitsBlock(laps)).toBe('400m 1:12, 1:12, 1:12, 1:12');
+    expect(buildSplitsBlock(laps)).toBe('1:12, 1:12, 1:12, 1:12');
   });
 });
 

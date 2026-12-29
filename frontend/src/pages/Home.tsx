@@ -5,9 +5,9 @@ import Header from '../components/Header';
 const API = import.meta.env.VITE_API_BASE ?? '';
 
 const SAMPLES = [
-  { label: '8 × 400m intervals — titled 8x400', text: '400m 1:12, 1:11, 1:13, 1:12, 1:10, 1:09, 1:11, 1:10' },
-  { label: 'Tempo for time — titled 20min tempo', text: '20:00 @ 6:35/mi' },
-  { label: 'Fartlek', text: '3:00 @ 5:40/mi, 2:00 @ 5:25/mi, 1:00 @ 5:05/mi' },
+  { label: '8 × 400m intervals — titled 8x400', text: '1:12, 1:11, 1:13, 1:12, 1:10, 1:09, 1:11, 1:10' },
+  { label: 'Tempo for time — titled 20min tempo', text: '20:00' },
+  { label: 'Hill sprints — titled 6x30s', text: '30, 29, 31, 30, 29, 30' },
 ];
 
 export default function Home() {
@@ -31,8 +31,7 @@ export default function Home() {
           </h2>
           <p className="text-gray-600 dark:text-gray-400 text-sm leading-relaxed">
             Label a run <strong>Workout</strong> on Strava and Project Pahina writes the lap splits into the
-            activity description. Distance reps show each time. Tempos, hill sprints and fartleks show each lap's time
-            and average mile pace — one line, no clutter.
+            activity description: the time of every work lap, in order, on one line — no clutter.
           </p>
           {!loading && user ? (
             <Link

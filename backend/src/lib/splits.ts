@@ -3,15 +3,14 @@
  *
  * Pure functions only — no I/O — so the formatting rules are easy to test.
  *
- *   400m 1:12, 1:11, 1:13 | 800m 2:30, 2:28
- *   20:00 @ 6:35/mi
- *   0:28 @ 3:50/mi, 0:29 @ 3:55/mi
- *   7:30, 7:15, 7:00, 6:50          (mile laps: bare numbers)
+ *   36, 35, 1:53, 1:51, 1:14, 1:14, 1:15
+ *   20:00
+ *   7:30, 7:15, 7:00, 6:50
  *
- * - Laps near a standard rep distance (200m, 400m, 1k…) show just the times,
- *   grouped by distance. Mile laps are bare numbers.
- * - Any other lap (tempo for time, hill sprint, fartlek) shows time @ average
- *   mile pace.
+ * - Just the time of each work lap, in order, comma-separated. Under a minute
+ *   it's bare seconds ("36"); otherwise m:ss (or h:mm:ss).
+ * - No distance labels or paces — the workout title (e.g. "8x400") and the
+ *   athlete's own plan say what the reps were.
  * - Warm-up, cool-down and recovery laps are left out. Many athletes record
  *   those as separate activities, and the coach only needs the work.
  *
@@ -62,6 +61,12 @@ export function formatDuration(totalSeconds: number): string {
 }
 
 /** Seconds → "m:ss" pace per mile, or null when there's no distance. */
+/** A lap time as written in the splits line: bare seconds under a minute ("36"), else m:ss. */
+export function formatSplit(totalSeconds: number): string {
+  const s = Math.round(totalSeconds);
+  return s < 60 ? String(s) : formatDuration(s);
+}
+
 export function formatPace(seconds: number, meters: number): string | null {
   if (!meters || meters <= 0 || !seconds) return null;
   return formatDuration(seconds / (meters / METERS_PER_MILE));
@@ -171,31 +176,14 @@ export function classifyLaps(rawLaps: StravaLap[]): Lap[] {
 // ── Rendering ───────────────────────────────────────────────────────────────
 
 /**
- * One line of work laps. Consecutive laps with the same standard distance are
- * grouped ("400m: 1:12, 1:11"); consecutive non-standard laps are grouped as
- * "time @ pace". Recovery/warm-up/cool-down laps are skipped.
+ * One line: the time of every work lap, in order. Recovery/warm-up/cool-down laps are skipped.
  * Returns null if there are no work laps.
  */
 export function buildSplitsBlock(rawLaps: StravaLap[] | null | undefined): string | null {
   const work = classifyLaps(rawLaps ?? []).filter((l) => l.role === 'work');
   if (work.length === 0) return null;
 
-  const groups: { key: string | null; items: string[] }[] = [];
-  for (const lap of work) {
-    const key = lap.std ? lap.std.label : null;
-    const prev = groups[groups.length - 1];
-    const item = key
-      ? formatDuration(lap.seconds)
-      : `${formatDuration(lap.seconds)} @ ${formatPace(lap.paceSeconds, lap.meters)}/mi`;
-    if (prev && prev.key === key) prev.items.push(item);
-    else groups.push({ key, items: [item] });
-  }
-
-  // Mile laps are the default unit, so they're just numbers; other rep distances keep their label.
-  const parts = groups.map((g) =>
-    g.key && g.key !== '1 mi' ? `${g.key} ${g.items.join(', ')}` : g.items.join(', ')
-  );
-  let text = parts.join(' | ');
+  let text = work.map((l) => formatSplit(l.seconds)).join(', ');
 
   if (text.length > MAX_BLOCK_CHARS) {
     text = text.slice(0, MAX_BLOCK_CHARS);
@@ -209,10 +197,11 @@ export function buildSplitsBlock(rawLaps: StravaLap[] | null | undefined): strin
 const LEGACY_RE = new RegExp(
   `${LEGACY_START}[\\s\\S]*?${LEGACY_END.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`
 );
-// We write no label, so we recognise our own line by its shape: nothing but times,
-// optional rep labels (400m, 2 mi, 5k), "@ pace/mi", commas and " | " — optionally cut off with " …".
+// We write no label, so we recognise our own line by its shape: nothing but times (m:ss, or bare
+// seconds like "36"), commas — optionally cut off with " …". Lines from earlier versions, which
+// also had rep labels (400m, 2 mi, 5k), "@ pace/mi" and " | ", still match so they get replaced.
 const TIME = String.raw`\d+(?::\d\d){1,2}`;
-const ITEM = String.raw`(?:(?:\d+m|\d+ mi|\d+k) )?${TIME}(?: @ ${TIME}/mi)?`;
+const ITEM = String.raw`(?:(?:\d+m|\d+ mi|\d+k) )?(?:${TIME}(?: @ ${TIME}/mi)?|\d{1,2})`;
 const LINE_RE = new RegExp(String.raw`^${ITEM}(?:(?:, | \| )${ITEM})*(?: …)?$`, 'm');
 
 /** Replace our previous splits (old block or numbers-only line) in a description, or append. */
