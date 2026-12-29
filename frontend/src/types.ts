@@ -7,9 +7,10 @@ export interface User {
   state?: string | null;
   auto_describe?: boolean;
   auto_title?: boolean;
+  show_changes?: boolean;
 }
 
-export type PrefKey = 'auto_describe' | 'auto_title';
+export type PrefKey = 'auto_describe' | 'auto_title' | 'show_changes';
 
 /** A saved workout row from GET /api/workouts. */
 export interface Workout {

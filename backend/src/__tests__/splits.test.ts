@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  buildSplitsBlock, formatSplit, paceFlags, gradeAdjustedSeconds, paceLabel, classifyLaps, formatDuration, formatPace,
+  buildSplitsBlock, formatSplit, formatChange, paceFlags, gradeAdjustedSeconds, paceLabel, classifyLaps, formatDuration, formatPace,
   isWorkoutRun, matchStandardDistance, mergeIntoDescription,
 } from '../lib/splits.ts';
 
@@ -240,6 +240,39 @@ describe('grade-adjusted pace (GAP)', () => {
     const once = mergeIntoDescription('hi', line);
     expect(mergeIntoDescription(once, line)).toBe(once);
     expect(mergeIntoDescription('hi\n41 @ 5:36/mi, 40 @ 5:56/mi\nbye', line)).toBe(`hi\n${line}\nbye`);
+  });
+});
+
+describe('change from the previous rep', () => {
+  it('formatChange: seconds under a minute, m:ss past it, arrows show the direction of the time', () => {
+    expect([formatChange(1), formatChange(-2), formatChange(0), formatChange(59), formatChange(77), formatChange(-125)])
+      .toEqual(['↑1s', '↓2s', '=', '↑59s', '↑1:17', '↓2:05']);
+  });
+  it('off by default; on, every rep after the first shows its change from the one before', () => {
+    const laps = [lap(400, 72), lap(400, 74), lap(400, 73), lap(400, 73)];
+    expect(buildSplitsBlock(laps)).toBe('1:12, 1:14, 1:13, 1:13');
+    expect(buildSplitsBlock(laps, { showChanges: true })).toBe('1:12, 1:14 (↑2s), 1:13 (↓1s), 1:13 (=)');
+  });
+  it('sub-minute reps: "36, 37 (↑1s)"', () => {
+    const hills = [30, 31, 29].flatMap((t, i) => [{ distance: t * 4.1, elapsed_time: t, moving_time: t }, ...(i < 2 ? [lap(100, 120)] : [])]);
+    expect(buildSplitsBlock(hills, { showChanges: true })!.replace(/ @ \d:\d\d\/mi/g, '')).toBe('30, 31 (↑1s), 29 (↓2s)');
+  });
+  it('carries the change before the pace on pace work', () => {
+    const t = [{ distance: 123, elapsed_time: 30, moving_time: 30 }, lap(100, 120), { distance: 127, elapsed_time: 31, moving_time: 31 }, lap(100, 120), { distance: 119, elapsed_time: 29, moving_time: 29 }];
+    expect(buildSplitsBlock(t, { showChanges: true })).toMatch(/^30 @ \d:\d\d\/mi, 31 \(↑1s\) @ \d:\d\d\/mi, 29 \(↓2s\) @ \d:\d\d\/mi$/);
+  });
+  it('never compares unlike laps (a ladder, or a tempo after track reps)', () => {
+    const ladder = buildSplitsBlock([lap(400, 72), lap(100, 120), lap(800, 150), lap(100, 120), lap(1200, 230)], { showChanges: true })!;
+    expect(ladder).not.toMatch(/[↑↓=]/);
+    const mixed = buildSplitsBlock([lap(400, 72), lap(100, 120), lap(400, 71), lap(100, 120), lap(MI * 3.04, 1200), lap(100, 150), lap(MI, 560)], { showChanges: true })!;
+    expect(mixed.split(', ')[1]).toBe('1:11 (↓1s)');
+    expect(mixed.split(', ')[2]).not.toMatch(/[↑↓=]/);
+  });
+  it('lines with changes are recognised on re-run (no duplicates, no update loop)', () => {
+    const line = '36, 37 (↑1s), 1:53 (↑1:16), 35 (↓2s) @ 4:05/mi GAP, 36 (=)';
+    const once = mergeIntoDescription('hi', line);
+    expect(mergeIntoDescription(once, line)).toBe(once);
+    expect(mergeIntoDescription('hi\n36, 37\nbye', line)).toBe(`hi\n${line}\nbye`);
   });
 });
 

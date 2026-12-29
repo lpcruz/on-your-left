@@ -2,12 +2,13 @@ import type { StravaActivity } from '../types.ts';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 let titleWritten: string | null = null;
+let showChanges: boolean | null = null;
 vi.mock('../db/client.ts', () => ({
   default: {
     from: () => ({
       upsert: vi.fn().mockResolvedValue({ error: null }),
       update: () => ({ eq: vi.fn() }),
-      select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: titleWritten ? { title_written: titleWritten } : null }) }) }),
+      select: (cols: string) => ({ eq: () => ({ maybeSingle: async () => (cols === 'show_changes' ? { data: { show_changes: showChanges }, error: null } : { data: titleWritten ? { title_written: titleWritten } : null }) }) }),
     }),
   },
 }));
@@ -33,6 +34,7 @@ let activity: StravaActivity, puts: any[];
 beforeEach(() => {
   puts = [];
   titleWritten = null;
+  showChanges = null;
   activity = { id: 99, type: 'Run', workout_type: 3, name: 'Track', description: 'felt good', laps };
   mockFetch(async (_url, init) => {
     if (init?.method === 'PUT') {
@@ -75,6 +77,17 @@ describe('processActivity', () => {
     expect(r.text).toBe('1:12, 1:11');
     expect(r.titleApplies).toBe(false); // toggle off
     expect(puts).toHaveLength(0);
+  });
+
+  describe('show changes', () => {
+    it('adds the change from the previous rep when the user turned it on', async () => {
+      showChanges = true;
+      activity.laps = [laps[1]!, laps[2]!, laps[3]!].map((l) => ({ ...l })); // 400m 72s, 200m, 400m 71s
+      expect((await processActivity(user, 99, { dryRun: true })).text).toBe('1:12, 1:11 (↓1s)');
+    });
+    it('is off unless set', async () => {
+      expect((await processActivity(user, 99, { dryRun: true })).text).toBe('1:12, 1:11');
+    });
   });
 
   describe('auto title', () => {
