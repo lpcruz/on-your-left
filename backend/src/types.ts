@@ -4,6 +4,8 @@ export interface StravaLap {
   distance?: number;
   elapsed_time?: number;
   moving_time?: number;
+  /** Metres climbed during the lap (gain only; Strava doesn't give net change per lap). */
+  total_elevation_gain?: number;
 }
 
 /** The subset of Strava's DetailedActivity / SummaryActivity that we read. */
@@ -47,6 +49,8 @@ export interface Lap {
   meters: number;
   paceSecs: number;
   paceSeconds: number;
+  /** Climb (m) divided by distance (m): a fraction, 0.06 = 6% uphill. 0 when unknown. */
+  grade: number;
   std: StdDistance | null;
   role: LapRole;
 }

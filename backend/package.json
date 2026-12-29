@@ -12,7 +12,8 @@
     "test:watch": "vitest",
     "strava:subscribe": "node src/strava/subscribe.ts",
     "db:encrypt-tokens": "node src/db/encrypt-tokens.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "strava:laps": "node src/strava/laps.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.104.1",

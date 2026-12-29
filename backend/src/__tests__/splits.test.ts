@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  buildSplitsBlock, formatSplit, paceFlags, classifyLaps, formatDuration, formatPace,
+  buildSplitsBlock, formatSplit, paceFlags, gradeAdjustedSeconds, paceLabel, classifyLaps, formatDuration, formatPace,
   isWorkoutRun, matchStandardDistance, mergeIntoDescription,
 } from '../lib/splits.ts';
 
@@ -194,6 +194,52 @@ describe('real session: 4x40s hill sprints at mile effort, then a cool-down', ()
   it('a 400m set keeps its distance reps even with a stray lap', () => {
     expect(buildSplitsBlock([lap(400, 72), lap(400, 71), lap(400, 73), lap(437, 78), lap(400, 72)]))
       .toBe('1:12, 1:11, 1:13, 1:18, 1:12');
+  });
+});
+
+describe('grade-adjusted pace (GAP)', () => {
+  const secs = (p: string) => { const [m, s] = p.split(':').map(Number); return m! * 60 + s!; };
+
+  it('Strava\'s own GAP for the four hill reps implies a believable 4-8% grade under our model', () => {
+    // [raw pace, Strava GAP] from a real activity
+    for (const [raw, gap] of [['5:36', '4:06'], ['5:56', '4:35'], ['6:09', '4:37'], ['5:59', '4:30']] as const) {
+      let lo = 0, hi = 0.25;
+      for (let i = 0; i < 40; i++) {
+        const mid = (lo + hi) / 2;
+        if (gradeAdjustedSeconds(secs(raw), mid)! > secs(gap)) lo = mid; else hi = mid;
+      }
+      expect(lo).toBeGreaterThan(0.04);
+      expect(lo).toBeLessThan(0.08);
+    }
+  });
+  it('a ~6% climb at 5:36/mi comes out near Strava\'s 4:06 GAP', () => {
+    const gap = gradeAdjustedSeconds(secs('5:36'), 0.06)!;
+    expect(Math.abs(gap - secs('4:06'))).toBeLessThan(8);
+  });
+  it('leaves flat and rolling laps alone, and never makes a climb slower', () => {
+    expect(gradeAdjustedSeconds(336, 0)).toBeNull();
+    expect(gradeAdjustedSeconds(336, 0.02)).toBeNull();
+    for (const g of [0.03, 0.06, 0.1, 0.2, 0.6]) expect(gradeAdjustedSeconds(336, g)!).toBeLessThan(336);
+  });
+  it('labels adjusted paces "GAP" and leaves the rest as raw pace', () => {
+    expect(paceLabel({ paceSeconds: 41, meters: 196, grade: 0 })).toBe('5:37/mi'); // 41s over 196m
+    expect(paceLabel({ paceSeconds: 41, meters: 196, grade: 12 / 196 })).toMatch(/^\d:\d\d\/mi GAP$/);
+  });
+  it('hill sprints with elevation gain show GAP; without it they show raw pace', () => {
+    const hills = (gain: number) => [30, 29, 31].flatMap((t, i) => [
+      { distance: t * 4.1, elapsed_time: t, moving_time: t, total_elevation_gain: gain },
+      ...(i < 2 ? [lap(100, 120)] : []),
+    ]);
+    const withGain = buildSplitsBlock(hills(8))!;
+    expect(withGain.split(', ')).toHaveLength(3);
+    expect(withGain.split(', ').every((x) => / @ \d:\d\d\/mi GAP$/.test(x))).toBe(true);
+    expect(buildSplitsBlock(hills(0))).not.toContain('GAP');
+  });
+  it('a line with GAP is recognised on re-run (no duplicate, no update loop)', () => {
+    const line = '41 @ 4:06/mi GAP, 40 @ 4:35/mi GAP';
+    const once = mergeIntoDescription('hi', line);
+    expect(mergeIntoDescription(once, line)).toBe(once);
+    expect(mergeIntoDescription('hi\n41 @ 5:36/mi, 40 @ 5:56/mi\nbye', line)).toBe(`hi\n${line}\nbye`);
   });
 });
 
