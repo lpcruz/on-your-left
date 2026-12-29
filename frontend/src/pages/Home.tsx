@@ -42,10 +42,7 @@ export default function Home() {
           <p className="text-sm italic text-gray-500">noun · Tagalog</p>
           <ol className="list-decimal list-outside ml-5 space-y-1 text-gray-800 dark:text-gray-200">
             <li>A page: one leaf of a book or a notebook.</li>
-            <li>
-              The line a coach pencils into their notebook after practice: the day’s reps, in order. Now written
-              for you.
-            </li>
+            <li>A coach’s written record of a workout, each rep in order.</li>
           </ol>
           <p className="text-xs text-gray-500">
             <span className="italic">Etymology:</span> borrowed into Tagalog from Spanish <span className="italic">página</span>,
