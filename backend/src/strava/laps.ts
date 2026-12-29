@@ -10,9 +10,10 @@
  */
 import 'dotenv/config';
 import supabase from '../db/client.ts';
-import { buildSplitsBlock, classifyLaps, formatDuration, gradeAdjustedSeconds, formatPace, METERS_PER_MILE } from '../lib/splits.ts';
+import { buildSplitsBlock, classifyLaps, formatDuration, gradeAdjustedSeconds, formatPace, matchStandardDistance, METERS_PER_MILE } from '../lib/splits.ts';
 import { buildWorkoutTitle } from '../lib/title.ts';
-import { getActivity, getUserAccessToken } from './client.ts';
+import { calibrateRep } from '../lib/calibrate.ts';
+import { getActivity, getActivityStreams, getUserAccessToken } from './client.ts';
 import type { UserRow } from '../types.ts';
 
 const [activityId, athleteId] = process.argv.slice(2);
@@ -51,6 +52,28 @@ laps.forEach((l, i) => {
     l.std?.label ?? '-',
   ].join('  '));
 });
+
+// Reps that are close to a standard distance but visibly off (a lap hit late or early): ask the
+// second-by-second streams what the time for exactly that distance was.
+const sloppy = rawLaps
+  .map((lap, index) => ({ lap, index }))
+  .filter(({ lap }) => {
+    const std = matchStandardDistance(lap.distance ?? 0);
+    return std && lap.start_index !== undefined && Math.abs((lap.distance ?? 0) - std.m) / std.m >= 0.015;
+  });
+if (sloppy.length) {
+  const streams = await getActivityStreams(token, activityId);
+  console.log('\nCalibration against the distance stream (reps within 15% of a standard distance but >1.5% off):');
+  for (const { lap, index } of sloppy) {
+    const std = matchStandardDistance(lap.distance ?? 0)!;
+    const c = streams ? calibrateRep(streams, lap.start_index!, lap.end_index!, std.m) : null;
+    const raw = `${formatDuration(lap.elapsed_time ?? 0)} over ${Math.round(lap.distance ?? 0)}m`;
+    console.log(c
+      ? `  raw lap ${index}: ${raw}  →  ${std.label} in ${c.seconds.toFixed(1)}s ` +
+        `(from start ${c.startAnchored.toFixed(1)}s / from end ${c.endAnchored.toFixed(1)}s, effort ${Math.round(c.effortMeters)}m, ${c.confidence} confidence)`
+      : `  raw lap ${index}: ${raw}  →  ${std.label}: can't calibrate (${streams ? 'effort edges unclear or shorter than the rep' : 'no streams on this activity'})`);
+  }
+}
 
 console.log(`\nDescription line: ${buildSplitsBlock(rawLaps) ?? '(none — not a workout?)'}`);
 console.log(`Title:            ${buildWorkoutTitle(rawLaps) ?? '(none)'}\n`);
