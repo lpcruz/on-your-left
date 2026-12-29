@@ -72,6 +72,36 @@ export function formatSplit(totalSeconds: number): string {
   return s < 60 ? String(s) : formatDuration(s);
 }
 
+// ── Grade-adjusted pace (GAP) ───────────────────────────────────────────────
+
+/** Minetti et al. (2002): energy cost of running (J/kg/m) at a given grade (fraction, e.g. 0.06). */
+function runningCost(grade: number): number {
+  const g = Math.max(-0.45, Math.min(0.45, grade));
+  return 155.4 * g ** 5 - 30.4 * g ** 4 - 43.3 * g ** 3 + 46.3 * g ** 2 + 19.5 * g + 3.6;
+}
+
+/** Below this, a lap's climb is rolling-terrain noise, not a hill — leave its pace alone. */
+export const GAP_MIN_GRADE = 0.03;
+const GAP_MAX_GRADE = 0.25;
+
+/**
+ * The flat-ground pace that would cost the same effort: a 5:36/mi climb at ~6% is a ~4:05 effort.
+ * Only climbs are adjusted: Strava reports a lap's elevation *gain*, so a downhill lap looks flat.
+ * Returns null when the lap isn't steep enough to bother.
+ */
+export function gradeAdjustedSeconds(seconds: number, grade: number): number | null {
+  if (grade < GAP_MIN_GRADE) return null;
+  return seconds * (runningCost(0) / runningCost(Math.min(grade, GAP_MAX_GRADE)));
+}
+
+/** "4:05/mi GAP" for a steep climb, "5:36/mi" otherwise. */
+export function paceLabel(l: Pick<Lap, 'paceSeconds' | 'meters' | 'grade'>): string {
+  const adjusted = gradeAdjustedSeconds(l.paceSeconds, l.grade);
+  return adjusted === null
+    ? `${formatPace(l.paceSeconds, l.meters)}/mi`
+    : `${formatPace(adjusted, l.meters)}/mi GAP`;
+}
+
 export function formatPace(seconds: number, meters: number): string | null {
   if (!meters || meters <= 0 || !seconds) return null;
   return formatDuration(seconds / (meters / METERS_PER_MILE));
@@ -141,6 +171,7 @@ export function classifyLaps(rawLaps: StravaLap[]): Lap[] {
         meters: distance,
         paceSecs,
         paceSeconds: l.moving_time || seconds,
+        grade: Math.max(0, l.total_elevation_gain ?? 0) / distance,
         // A whole-minute lap of 8+ min near a long distance (3k+) is a timed tempo
         // ("20 min tempo"), not a distance rep.
         std: standardFor(distance, seconds),
@@ -289,7 +320,7 @@ export function buildSplitsBlock(rawLaps: StravaLap[] | null | undefined): strin
 
   const flags = paceFlags(work);
   let text = work
-    .map((l, i) => (flags[i] ? `${formatSplit(l.seconds)} @ ${formatPace(l.paceSeconds, l.meters)}/mi` : formatSplit(l.seconds)))
+    .map((l, i) => (flags[i] ? `${formatSplit(l.seconds)} @ ${paceLabel(l)}` : formatSplit(l.seconds)))
     .join(', ');
 
   if (text.length > MAX_BLOCK_CHARS) {
@@ -308,7 +339,7 @@ const LEGACY_RE = new RegExp(
 // seconds like "36"), optional "@ pace/mi", commas — optionally cut off with " …". Lines from
 // earlier versions, which also had rep labels (400m, 2 mi, 5k) and " | ", still match so they get replaced.
 const TIME = String.raw`\d+(?::\d\d){1,2}`;
-const ITEM = String.raw`(?:(?:\d+m|\d+ mi|\d+k) )?(?:${TIME}|\d{1,2})(?: @ ${TIME}/mi)?`;
+const ITEM = String.raw`(?:(?:\d+m|\d+ mi|\d+k) )?(?:${TIME}|\d{1,2})(?: @ ${TIME}/mi(?: GAP)?)?`;
 const LINE_RE = new RegExp(String.raw`^${ITEM}(?:(?:, | \| )${ITEM})*(?: …)?$`, 'm');
 
 /** Replace our previous splits (old block or numbers-only line) in a description, or append. */
