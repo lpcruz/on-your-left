@@ -107,6 +107,30 @@ export default function Home() {
           </section>
         )}
 
+        <section aria-label="Example of an activity description" className="space-y-2">
+          <h3 className="text-xs font-semibold uppercase tracking-wide text-gray-500">What it looks like on an activity</h3>
+          <div className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-2xl p-4 space-y-3 shadow-sm">
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-full bg-gray-200 dark:bg-gray-700 flex items-center justify-center text-sm font-semibold text-gray-600 dark:text-gray-300">A</div>
+              <div>
+                <p className="text-sm font-semibold text-gray-900 dark:text-gray-100 leading-tight">Alex R.</p>
+                <p className="text-xs text-gray-500">Tuesday at 6:12 AM · Track</p>
+              </div>
+            </div>
+            <p className="text-lg font-bold text-gray-900 dark:text-gray-100 leading-tight">8x400</p>
+            <div className="flex gap-6 text-sm">
+              <div><p className="text-xs text-gray-500">Distance</p><p className="font-semibold text-gray-900 dark:text-gray-100">5.20 mi</p></div>
+              <div><p className="text-xs text-gray-500">Moving time</p><p className="font-semibold text-gray-900 dark:text-gray-100">48:12</p></div>
+              <div><p className="text-xs text-gray-500">Elevation</p><p className="font-semibold text-gray-900 dark:text-gray-100">62 ft</p></div>
+            </div>
+            <div className="text-sm text-gray-800 dark:text-gray-200 whitespace-pre-line leading-relaxed">
+              {'Felt smooth, a little wind on the back straight.\n\n72, 71, 73, 72, 70, 69, 71, 70\n\n\n'}
+              <span className="text-gray-500">find your pahina - {window.location.origin}/?ref=strava</span>
+            </div>
+          </div>
+          <p className="text-[11px] text-gray-400">An illustration with made-up data, not a real activity.</p>
+        </section>
+
         <section className="space-y-3">
           {SAMPLES.map((x) => (
             <div key={x.label}>
