@@ -5,6 +5,7 @@ import { useTheme } from './hooks/useTheme';
 import { AuthProvider } from './context/AuthContext';
 import Home from './pages/Home';
 import ProfilePage from './pages/ProfilePage';
+import AdminPage from './pages/AdminPage';
 
 export const ThemeContext = createContext<Theme>({ theme: 'dark', toggle: () => {}, isDark: true });
 export const useThemeContext = () => useContext(ThemeContext);
@@ -19,6 +20,7 @@ export default function App() {
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/profile" element={<ProfilePage />} />
+            <Route path="/admin" element={<AdminPage />} />
           </Routes>
         </BrowserRouter>
       </AuthProvider>

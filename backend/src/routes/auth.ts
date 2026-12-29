@@ -17,6 +17,7 @@ import jwt from 'jsonwebtoken';
 import { randomBytes, timingSafeEqual } from 'crypto';
 import supabase from '../db/client.ts';
 import { readFlag } from '../db/prefs.ts';
+import { isAdminAthlete } from '../middleware/requireAdmin.ts';
 import requireUser from '../middleware/requireUser.ts';
 import { encryptSecret } from '../lib/crypto.ts';
 import { disconnectUser } from '../strava/disconnect.ts';
@@ -203,7 +204,7 @@ router.get('/me', async (req, res) => {
       readFlag(payload.userId, 'calibrate_reps'),
       readFlag(payload.userId, 'show_signature'),
     ]);
-    res.json({ user: { ...user, show_changes, calibrate_reps, show_signature } });
+    res.json({ user: { ...user, show_changes, calibrate_reps, show_signature, is_admin: isAdminAthlete(user.strava_athlete_id) } });
   } catch {
     res.status(401).json({ user: null });
   }

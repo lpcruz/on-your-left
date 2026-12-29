@@ -78,6 +78,14 @@ function UserMenu({ user, logout, disconnect, onReport }: UserMenuProps) {
           >
             Your workouts
           </button>
+          {user.is_admin && (
+            <button
+              onClick={() => { setOpen(false); navigate('/admin'); }}
+              className="w-full text-left px-4 py-3 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
+            >
+              Admin
+            </button>
+          )}
           <button
             onClick={() => { setOpen(false); onReport(); }}
             className="w-full text-left px-4 py-3 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
