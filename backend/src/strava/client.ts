@@ -78,8 +78,34 @@ export async function stravaFetch<T = unknown>(token: string, path: string, init
 export const getActivity = async (token: string, id: number | string) =>
   stravaFetch<StravaActivity>(token, activityPath(id));
 
-export const listActivities = (token: string, { after, perPage = 30 }: { after?: number; perPage?: number } = {}) =>
-  stravaFetch<StravaActivity[]>(token, `/athlete/activities?per_page=${perPage}${after ? `&after=${after}` : ''}`);
+export const listActivities = (
+  token: string,
+  { after, perPage = 30, page = 1 }: { after?: number; perPage?: number; page?: number } = {}
+) =>
+  stravaFetch<StravaActivity[]>(
+    token,
+    `/athlete/activities?per_page=${perPage}&page=${page}${after ? `&after=${after}` : ''}`
+  );
+
+const PAGE_SIZE = 100;
+const MAX_PAGES = 5; // 500 activities: plenty for a month, and bounded for Strava's rate limits
+
+/**
+ * Every activity since `after`, newest first.
+ *
+ * Strava returns results oldest-first when `after` is set, one page at a time, so a single
+ * request shows the oldest runs and silently drops the newest once there are more than a page.
+ * Walk the pages, then sort.
+ */
+export async function listActivitiesSince(token: string, after: number): Promise<StravaActivity[]> {
+  const all: StravaActivity[] = [];
+  for (let page = 1; page <= MAX_PAGES; page++) {
+    const batch = await listActivities(token, { after, perPage: PAGE_SIZE, page });
+    all.push(...batch);
+    if (batch.length < PAGE_SIZE) break;
+  }
+  return all.sort((a, b) => Date.parse(b.start_date ?? '') - Date.parse(a.start_date ?? ''));
+}
 
 /** PUT any of { description, name } to an activity. */
 export const updateActivity = async (token: string, id: number | string, fields: { description?: string; name?: string }) =>
