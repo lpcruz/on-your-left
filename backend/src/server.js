@@ -37,9 +37,9 @@ try {
 app.set('trust proxy', 1);
 
 app.use(helmet({
-  // Report-only for now: check the browser console for violations, then drop reportOnly to enforce.
+  // Enforced. Helmet's defaults already restrict scripts/styles to same-origin; we only widen
+  // img-src for Strava profile photos. If a future change needs another origin, add it here.
   contentSecurityPolicy: {
-    reportOnly: true,
     useDefaults: true,
     directives: {
       imgSrc: ["'self'", 'data:', 'https:'], // Strava profile photos
