@@ -31,6 +31,15 @@ describe('token encryption', () => {
     expect(() => decryptSecret(bad)).toThrow();
   });
 
+  it('rejects a truncated payload and a shortened auth tag', () => {
+    const stored = encryptSecret('secret');
+    const raw = Buffer.from(stored.slice('enc:v1:'.length), 'base64');
+    expect(() => decryptSecret('enc:v1:' + raw.subarray(0, 20).toString('base64'))).toThrow();
+    // Same ciphertext with the tag cut to 4 bytes must not validate.
+    const shortTag = Buffer.concat([raw.subarray(0, 12), raw.subarray(12, 16), raw.subarray(28)]);
+    expect(() => decryptSecret('enc:v1:' + shortTag.toString('base64'))).toThrow();
+  });
+
   it('cannot be decrypted with a different key', () => {
     const stored = encryptSecret('secret');
     process.env.TOKEN_ENCRYPTION_KEY = randomBytes(32).toString('base64');

@@ -12,6 +12,7 @@
  */
 import { Router } from 'express';
 import jwt from 'jsonwebtoken';
+import { randomBytes, timingSafeEqual } from 'crypto';
 import supabase from '../db/client.js';
 import requireUser from '../middleware/requireUser.js';
 import { encryptSecret } from '../lib/crypto.js';
@@ -35,9 +36,21 @@ const COOKIE_OPTS = {
   maxAge: 30 * 24 * 60 * 60 * 1000, // 30 days
 };
 
+// Login-CSRF protection: a random `state` is bound to this browser by a short-lived cookie
+// and must come back unchanged from Strava, or the callback is rejected.
+const STATE_COOKIE = 'pahina_oauth_state';
+
+function stateMatches(expected, actual) {
+  if (typeof expected !== 'string' || typeof actual !== 'string' || expected.length !== actual.length) return false;
+  return timingSafeEqual(Buffer.from(expected), Buffer.from(actual));
+}
+
 // ── GET /auth/strava ──────────────────────────────────────────────────────────
 router.get('/strava', (req, res) => {
   if (!CLIENT_ID) return res.status(503).json({ error: 'Strava not configured' });
+
+  const state = randomBytes(16).toString('hex');
+  res.cookie(STATE_COOKIE, state, { ...COOKIE_OPTS, maxAge: 10 * 60 * 1000 });
 
   const redirectUri = `${API_BASE}/auth/strava/callback`;
   const url =
@@ -46,14 +59,21 @@ router.get('/strava', (req, res) => {
     `&redirect_uri=${encodeURIComponent(redirectUri)}` +
     `&response_type=code` +
     `&approval_prompt=auto` +
-    `&scope=${encodeURIComponent(SCOPE)}`;
+    `&scope=${encodeURIComponent(SCOPE)}` +
+    `&state=${state}`;
 
   res.redirect(url);
 });
 
 // ── GET /auth/strava/callback ─────────────────────────────────────────────────
 router.get('/strava/callback', async (req, res) => {
-  const { code, error, scope } = req.query;
+  const { code, error, scope, state } = req.query;
+
+  const expectedState = req.cookies?.[STATE_COOKIE];
+  res.clearCookie(STATE_COOKIE, { ...COOKIE_OPTS, maxAge: 0 });
+  if (!stateMatches(expectedState, state)) {
+    return res.redirect(`${FRONTEND_URL}?auth=error`);
+  }
 
   if (error || !code) {
     return res.redirect(`${FRONTEND_URL}?auth=denied`);

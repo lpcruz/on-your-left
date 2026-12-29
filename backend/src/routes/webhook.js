@@ -43,6 +43,7 @@ export async function handleEvent({ object_type, aspect_type, owner_id, object_i
   }
 
   if (object_type !== 'activity' || !['create', 'update'].includes(aspect_type)) return;
+  if (!Number.isSafeInteger(owner_id) || !Number.isSafeInteger(object_id)) return; // Strava always sends numbers
 
   const { data: user } = await supabase
     .from('users')

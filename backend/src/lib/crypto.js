@@ -13,6 +13,8 @@
 import { createCipheriv, createDecipheriv, randomBytes } from 'crypto';
 
 const PREFIX = 'enc:v1:';
+const IV_LEN = 12;
+const TAG_LEN = 16;
 
 function getKey() {
   const raw = process.env.TOKEN_ENCRYPTION_KEY;
@@ -34,8 +36,8 @@ export function assertEncryptionConfig() {
 export function encryptSecret(plain) {
   const key = getKey();
   if (!key || plain == null) return plain;
-  const iv = randomBytes(12);
-  const cipher = createCipheriv('aes-256-gcm', key, iv);
+  const iv = randomBytes(IV_LEN);
+  const cipher = createCipheriv('aes-256-gcm', key, iv, { authTagLength: TAG_LEN });
   const ciphertext = Buffer.concat([cipher.update(plain, 'utf8'), cipher.final()]);
   return PREFIX + Buffer.concat([iv, cipher.getAuthTag(), ciphertext]).toString('base64');
 }
@@ -45,7 +47,9 @@ export function decryptSecret(stored) {
   const key = getKey();
   if (!key) throw new Error('TOKEN_ENCRYPTION_KEY is required to read encrypted tokens');
   const raw = Buffer.from(stored.slice(PREFIX.length), 'base64');
-  const decipher = createDecipheriv('aes-256-gcm', key, raw.subarray(0, 12));
-  decipher.setAuthTag(raw.subarray(12, 28));
-  return Buffer.concat([decipher.update(raw.subarray(28)), decipher.final()]).toString('utf8');
+  if (raw.length < IV_LEN + TAG_LEN) throw new Error('Encrypted value is truncated');
+  // authTagLength pins the expected tag size so a shortened tag can never validate.
+  const decipher = createDecipheriv('aes-256-gcm', key, raw.subarray(0, IV_LEN), { authTagLength: TAG_LEN });
+  decipher.setAuthTag(raw.subarray(IV_LEN, IV_LEN + TAG_LEN));
+  return Buffer.concat([decipher.update(raw.subarray(IV_LEN + TAG_LEN)), decipher.final()]).toString('utf8');
 }
