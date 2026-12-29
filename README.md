@@ -5,16 +5,16 @@ Exact workout splits, written to your Strava description automatically — so yo
 Label a run **Workout** on Strava and On Your Left adds one line of splits to the activity description (and, optionally, a title):
 
 ```
-Splits: 400m 1:12, 1:11, 1:13, 1:12, 1:10, 1:09, 1:11, 1:10
-Splits: 20:00 @ 6:35/mi
-Splits: 3:00 @ 5:40/mi, 2:00 @ 5:25/mi, 1:00 @ 5:05/mi
+400m 1:12, 1:11, 1:13, 1:12, 1:10, 1:09, 1:11, 1:10
+20:00 @ 6:35/mi
+3:00 @ 5:40/mi, 2:00 @ 5:25/mi, 1:00 @ 5:05/mi
 ```
 
 - **Distance reps** (200m, 400m, 800m, 1k, mile…) show the lap times, grouped by distance; a ladder reads `400m 1:10 | 800m 2:30, 2:28`.
 - **Everything else** — tempo for time, hill sprints, fartlek — shows each lap as time @ average mile pace.
 - Warm-up, cool-down and recovery laps are left out (many athletes record warm-up/cool-down as separate activities).
 - **Title toggle (off by default):** best-effort titles like `3(4x400)`, `2x200, 1x800`, `20min tempo`, `6x30s`. Only replaces Strava's default titles ("Morning Run") or a title we wrote earlier — never one you typed.
-- Your own description text is preserved; the line is replaced in place on re-runs.
+- Your own description text is preserved. The line has no label, so it's recognised on re-runs by its shape (only times, `@ pace/mi`, commas and `|`) and replaced in place.
 
 A run counts as a workout when Strava's workout type is **Workout**, or the title contains "workout".
 

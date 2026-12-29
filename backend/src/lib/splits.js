@@ -3,12 +3,13 @@
  *
  * Pure functions only — no I/O — so the formatting rules are easy to test.
  *
- *   Splits: 400m 1:12, 1:11, 1:13 | 800m 2:30, 2:28
- *   Splits: 20:00 @ 6:35/mi
- *   Splits: 0:28 @ 3:50/mi, 0:29 @ 3:55/mi
+ *   400m 1:12, 1:11, 1:13 | 800m 2:30, 2:28
+ *   20:00 @ 6:35/mi
+ *   0:28 @ 3:50/mi, 0:29 @ 3:55/mi
+ *   7:30, 7:15, 7:00, 6:50          (mile laps: bare numbers)
  *
  * - Laps near a standard rep distance (200m, 400m, 1k…) show just the times,
- *   grouped by distance. Mile laps are bare numbers ("Splits: 7:30, 7:15").
+ *   grouped by distance. Mile laps are bare numbers.
  * - Any other lap (tempo for time, hill sprint, fartlek) shows time @ average
  *   mile pace.
  * - Warm-up, cool-down and recovery laps are left out. Many athletes record
@@ -19,8 +20,6 @@
 
 export const METERS_PER_MILE = 1609.344;
 
-/** Every line we write starts with this, which is how we find it again. */
-export const LINE_PREFIX = 'Splits: ';
 
 // Multi-line block written by earlier versions; still recognised so it gets replaced.
 const LEGACY_START = '⏱ WORKOUT SPLITS';
@@ -193,7 +192,7 @@ export function buildSplitsBlock(rawLaps) {
   const parts = groups.map((g) =>
     g.key && g.key !== '1 mi' ? `${g.key} ${g.items.join(', ')}` : g.items.join(', ')
   );
-  let text = LINE_PREFIX + parts.join(' | ');
+  let text = parts.join(' | ');
 
   if (text.length > MAX_BLOCK_CHARS) {
     text = text.slice(0, MAX_BLOCK_CHARS);
@@ -207,9 +206,13 @@ export function buildSplitsBlock(rawLaps) {
 const LEGACY_RE = new RegExp(
   `${LEGACY_START}[\\s\\S]*?${LEGACY_END.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`
 );
-const LINE_RE = new RegExp(`^${LINE_PREFIX}.*$`, 'm');
+// We write no label, so we recognise our own line by its shape: nothing but times,
+// optional rep labels (400m, 2 mi, 5k), "@ pace/mi", commas and " | " — optionally cut off with " …".
+const TIME = String.raw`\d+(?::\d\d){1,2}`;
+const ITEM = String.raw`(?:(?:\d+m|\d+ mi|\d+k) )?${TIME}(?: @ ${TIME}/mi)?`;
+const LINE_RE = new RegExp(String.raw`^${ITEM}(?:(?:, | \| )${ITEM})*(?: …)?$`, 'm');
 
-/** Replace our previous splits (old block or new line) in a description, or append. */
+/** Replace our previous splits (old block or numbers-only line) in a description, or append. */
 export function mergeIntoDescription(existing, block) {
   const current = existing ?? '';
   if (LEGACY_RE.test(current)) return current.replace(LEGACY_RE, () => block);

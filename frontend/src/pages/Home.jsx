@@ -5,9 +5,9 @@ import Header from '../components/Header.jsx';
 const API = import.meta.env.VITE_API_BASE ?? '';
 
 const SAMPLES = [
-  { label: '8 × 400m intervals — titled 8x400', text: 'Splits: 400m 1:12, 1:11, 1:13, 1:12, 1:10, 1:09, 1:11, 1:10' },
-  { label: 'Tempo for time — titled 20min tempo', text: 'Splits: 20:00 @ 6:35/mi' },
-  { label: 'Fartlek', text: 'Splits: 3:00 @ 5:40/mi, 2:00 @ 5:25/mi, 1:00 @ 5:05/mi' },
+  { label: '8 × 400m intervals — titled 8x400', text: '400m 1:12, 1:11, 1:13, 1:12, 1:10, 1:09, 1:11, 1:10' },
+  { label: 'Tempo for time — titled 20min tempo', text: '20:00 @ 6:35/mi' },
+  { label: 'Fartlek', text: '3:00 @ 5:40/mi, 2:00 @ 5:25/mi, 1:00 @ 5:05/mi' },
 ];
 
 export default function Home() {
