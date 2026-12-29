@@ -67,11 +67,22 @@ describe('processActivity', () => {
     const r = await processActivity(user, 99, { dryRun: true });
     expect(r.status).toBe('preview');
     expect(r.text).toBe('400m 1:12, 1:11');
+    expect(r.titleApplies).toBe(false); // toggle off
     expect(puts).toHaveLength(0);
   });
 
   describe('auto title', () => {
     const titled = { ...user, auto_title: true };
+
+    it('preview says whether the title would be applied, without writing', async () => {
+      activity.name = 'Morning Run';
+      let r = await processActivity(titled, 99, { dryRun: true });
+      expect(r).toMatchObject({ title: '2x400', currentTitle: 'Morning Run', titleApplies: true });
+      activity.name = 'Tuesday track';
+      r = await processActivity(titled, 99, { dryRun: true });
+      expect(r).toMatchObject({ title: '2x400', titleApplies: false });
+      expect(puts).toHaveLength(0);
+    });
 
     it('replaces a default Strava title and the description in one PUT', async () => {
       activity.name = 'Morning Run';
