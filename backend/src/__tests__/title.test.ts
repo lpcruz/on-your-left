@@ -58,6 +58,28 @@ describe('stray slivers', () => {
   });
 });
 
+describe('hills', () => {
+  const jog = lap(110, 70);
+  const hill = (t: number, gain = 8) => ({ ...lap(t * 4.1, t), total_elevation_gain: gain }); // ~6% grade
+  it('4 sprints up a hill → 4x40s hills', () => {
+    expect(title([40, 41, 40, 41].flatMap((t) => [hill(t), jog]))).toBe('4x40s hills');
+  });
+  it('the same laps without elevation gain stay plain', () => {
+    expect(title([40, 41, 40, 41].flatMap((t) => [hill(t, 0), jog]))).toBe('4x40s');
+  });
+  it('only the climbing group is labelled when a session mixes flat and hill work', () => {
+    const flat = [lap(400, 72), jog, lap(400, 71), jog, lap(400, 73), jog, lap(400, 72), jog];
+    expect(title([...flat, ...[40, 41, 40, 41].flatMap((t) => [hill(t), jog])])).toBe('4x400, 4x40s hills');
+  });
+  it('rolling terrain (under 3% grade) is not hills', () => {
+    expect(title([40, 41, 40, 41].flatMap((t) => [hill(t, 2), jog]))).toBe('4x40s');
+  });
+  it('a timed fartlek on hills is a hill fartlek', () => {
+    const f = [60, 120, 180, 120, 60].flatMap((t) => [hill(t, 40), jog]);
+    expect(title(f)).toBe('hill fartlek 1min-2min-3min-2min-1min');
+  });
+});
+
 describe('fartlek', () => {
   const MIL = 1609.344;
   const jog = lap(110, 70);

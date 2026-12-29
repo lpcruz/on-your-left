@@ -10,7 +10,7 @@
  * Best effort: returns null when there's nothing sensible to say, and the
  * caller leaves the title alone.
  */
-import { classifyLaps, formatDuration, METERS_PER_MILE } from './splits.ts';
+import { classifyLaps, formatDuration, GAP_MIN_GRADE, METERS_PER_MILE } from './splits.ts';
 import type { Lap, StravaLap } from '../types.ts';
 
 /** A work lap plus what the title builder needs to group it. */
@@ -58,7 +58,11 @@ function tempoLabel(lap: Lap): string {
   return `${(lap.meters / METERS_PER_MILE).toFixed(1)}mi tempo`;
 }
 
-/** Consecutive same-key laps → "4x400", "1x800", "6x30s", "20min tempo". */
+/** Mostly-uphill laps: the same ones whose pace is shown grade-adjusted ("GAP") in the description. */
+const isHill = (e: Lap) => e.grade >= GAP_MIN_GRADE;
+const mostlyHills = (laps: Lap[]) => laps.filter(isHill).length > laps.length / 2;
+
+/** Consecutive same-key laps → "4x400", "1x800", "6x30s", "20min tempo"; "4x40s hills" when uphill. */
 function groupLabels(entries: Entry[]): string[] {
   const groups: { key: string; laps: Entry[] }[] = [];
   for (const e of entries) {
@@ -69,7 +73,7 @@ function groupLabels(entries: Entry[]): string[] {
   return groups.map((g) => {
     const first = g.laps[0]!;
     if (g.laps.length === 1 && !first.std && first.seconds >= TEMPO_MIN_SECONDS) return tempoLabel(first);
-    return `${g.laps.length}x${first.label}`;
+    return `${g.laps.length}x${first.label}${mostlyHills(g.laps) ? ' hills' : ''}`;
   });
 }
 
@@ -86,7 +90,7 @@ function fartlekLabel(run: Entry[]): string {
     parts.push(`${j > i ? `${j - i + 1}x` : ''}${run[i]!.label}`);
     i = j + 1;
   }
-  return `fartlek ${parts.join('-')}`;
+  return `${mostlyHills(run) ? 'hill ' : ''}fartlek ${parts.join('-')}`;
 }
 
 const isTimedEffort = (e: Entry) => !e.std && e.seconds < TEMPO_MIN_SECONDS;
