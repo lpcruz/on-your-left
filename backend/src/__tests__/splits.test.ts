@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  buildSplitsBlock, formatSplit, isTrackWorkout, classifyLaps, formatDuration, formatPace,
+  buildSplitsBlock, formatSplit, paceFlags, classifyLaps, formatDuration, formatPace,
   isWorkoutRun, matchStandardDistance, mergeIntoDescription,
 } from '../lib/splits.ts';
 
@@ -121,16 +121,52 @@ describe('track vs pace workouts', () => {
     const text = buildSplitsBlock([lap(400, 72), lap(400, 71), lap(400, 73), lap(437, 80), lap(400, 72)])!;
     expect(text).toBe('1:12, 1:11, 1:13, 1:20, 1:12');
   });
-  it('isTrackWorkout needs a strict majority of standard distances', () => {
-    const work = (stds: boolean[]) => stds.map((x) => ({ std: x ? { m: 400, label: '400m' } : null })) as never;
-    expect(isTrackWorkout(work([true, true, false]))).toBe(true);
-    expect(isTrackWorkout(work([true, false]))).toBe(false);
+  it('paceFlags: lone laps join their neighbours, but a real tempo never does', () => {
+    const L = (std: boolean, seconds = 70) => ({ std: std ? { m: 400, label: '400m' } : null, seconds }) as never;
+    const f = (...laps: unknown[]) => paceFlags(laps as never);
+    expect(f(L(true), L(true), L(false), L(true), L(true))).toEqual([false, false, false, false, false]); // stray in a set
+    expect(f(L(false), L(true), L(false))).toEqual([true, true, true]); // near-400 lap inside pace work → pace
+    expect(f(L(true), L(true), L(true), L(false))).toEqual([false, false, false, false]); // stray at the end
+    expect(f(L(true), L(true), L(false, 1200), L(true), L(true))).toEqual([false, false, true, false, false]); // tempo stays
+    expect(f(L(true), L(false), L(false), L(false))).toEqual([true, true, true, true]); // lone rep before hill sprints
+    expect(f(L(false, 1200))).toEqual([true]); // single-lap workout
+    expect(f(L(true))).toEqual([false]);
+  });
+  it('mixes styles in one activity: track reps, then a tempo, then hill sprints', () => {
+    const hill = (s: number) => lap(s * 4.1, s);
+    const rec = lap(100, 120); // slow jog between efforts → recovery, excluded
+    const text = buildSplitsBlock([
+      lap(400, 72), rec, lap(400, 71), rec, lap(400, 73), rec, lap(400, 72), rec,
+      lap(MI * 3.04, 1200), rec,
+      hill(30), rec, hill(29), rec, hill(31),
+    ])!;
+    const parts = text.split(', ');
+    expect(parts.slice(0, 4)).toEqual(['1:12', '1:11', '1:13', '1:12']); // track: times only
+    expect(parts[4]).toBe('20:00 @ 6:35/mi'); // tempo keeps pace
+    expect(parts.slice(5).every((x) => /^\d+ @ \d:\d\d\/mi$/.test(x))).toBe(true); // hill sprints
+    expect(parts).toHaveLength(8);
   });
   it('lines with pace are recognised on re-run (no duplicate lines, no update loop)', () => {
     const line = '30 @ 5:10/mi, 29 @ 5:12/mi';
     const once = mergeIntoDescription('hi', line);
     expect(mergeIntoDescription(once, line)).toBe(once);
     expect(mergeIntoDescription(`hi\n30 @ 5:00/mi\nbye`, line)).toBe(`hi\n${line}\nbye`);
+  });
+});
+
+describe('combined sessions: work vs recovery', () => {
+  it('keeps a tempo that is slower than the track reps, but drops warm-up, jogs and cool-down', () => {
+    const text = buildSplitsBlock([
+      lap(MI * 2, 1080),                                   // warm-up, 9:00/mi
+      lap(400, 72), lap(200, 90), lap(400, 71), lap(200, 90), lap(400, 73), lap(200, 90), // 3x400, jog 200s
+      lap(MI * 3.04, 1200), lap(400, 150),                 // 20:00 tempo (6:35/mi), walk
+      lap(MI, 560),                                        // 9:20 cool-down... slower than the tempo
+    ]);
+    expect(text).toBe('1:12, 1:11, 1:13, 20:00 @ 6:35/mi');
+  });
+  it('does not mistake a jog between walks for an effort', () => {
+    const text = buildSplitsBlock([lap(400, 72), lap(200, 180), lap(200, 100), lap(200, 180), lap(400, 72), lap(400, 72)]);
+    expect(text).toBe('1:12, 1:12, 1:12');
   });
 });
 

@@ -10,14 +10,12 @@
  *
  * - The time of each work lap, in order, comma-separated. Under a minute it's
  *   bare seconds ("36"); otherwise m:ss (or h:mm:ss).
- * - Track workouts (most work laps are a standard rep distance: 200m, 400m,
- *   mile…) show times only; the distance is the point of the workout and the
- *   title ("8x400") says it.
- * - Pace workouts (tempo for time, hill sprints, fartlek — mostly non-standard
- *   distances) add "@ average mile pace" to every lap, since pace is what matters.
- *   The call is made per workout, not per lap, so a fartlek lap that happens
- *   to land near 400m keeps its pace and one stray GPS lap in a track session
- *   doesn't grow one.
+ * - Track reps (a standard rep distance: 200m, 400m, mile…) show times only;
+ *   the distance is the point and the title ("8x400") says it.
+ * - Pace work (tempo for time, hill sprints, fartlek — non-standard distances)
+ *   adds "@ average mile pace", since pace is what matters.
+ * - Decided lap by lap, so a single activity can mix both ("6x400, 20:00 tempo,
+ *   hill sprints"); see paceFlags for how stray laps are smoothed.
  * - Warm-up, cool-down and recovery laps are left out. Many athletes record
  *   those as separate activities, and the coach only needs the work.
  *
@@ -164,17 +162,29 @@ export function classifyLaps(rawLaps: StravaLap[]): Lap[] {
   const workPace = median(
     [...laps].sort((a, b) => a.paceSecs - b.paceSecs).slice(0, fastestCount).map((l) => l.paceSecs)
   );
-  const isSlow = (l: Lap) => l.paceSecs > workPace * 1.2;
+  const slow = laps.map((l) => l.paceSecs > workPace * 1.2);
 
-  if (laps.every(isSlow)) return laps; // can't tell what's work
+  // Combined sessions: 400s at 4:50, then a tempo at 6:35 or hill sprints at 6:30. Those are
+  // "slow" next to the fastest reps but they're deliberate efforts, not recoveries. The tell is
+  // that each one is clearly faster than the laps on either side of it (the jogs/walks between
+  // efforts, or the warm-up and cool-down), and not jog-slow itself.
+  const raw = [...slow];
+  laps.forEach((l, i) => {
+    if (!raw[i]) return;
+    const neighbours = [laps[i - 1], laps[i + 1]].filter((n): n is Lap => n !== undefined);
+    const clearlyFaster = neighbours.every((n) => l.paceSecs <= n.paceSecs * 0.85);
+    if (clearlyFaster && l.paceSecs <= workPace * 1.6) slow[i] = false;
+  });
+
+  if (slow.every(Boolean)) return laps; // can't tell what's work
 
   let first = 0;
-  while (first < laps.length && isSlow(laps[first]!)) first++;
+  while (first < laps.length && slow[first]) first++;
   let last = laps.length - 1;
-  while (last >= 0 && isSlow(laps[last]!)) last--;
+  while (last >= 0 && slow[last]) last--;
 
   laps.forEach((l, i) => {
-    if (!isSlow(l)) return;
+    if (!slow[i]) return;
     l.role = i < first ? 'warmup' : i > last ? 'cooldown' : 'rest';
   });
   return laps;
@@ -182,9 +192,46 @@ export function classifyLaps(rawLaps: StravaLap[]): Lap[] {
 
 // ── Rendering ───────────────────────────────────────────────────────────────
 
-/** Track workout = most work laps are standard rep distances; otherwise it's pace-based. */
-export function isTrackWorkout(work: Lap[]): boolean {
-  return work.filter((l) => l.std !== null).length > work.length / 2;
+// A single non-standard lap this long is a tempo/steady effort, never a stray GPS lap.
+const TEMPO_MIN_SECONDS = 480;
+
+/**
+ * Which work laps get "@ pace" (true) and which are times-only track reps (false).
+ *
+ * Athletes often put everything in one activity — 6×400, then a tempo, then hill sprints — so this
+ * is decided lap by lap: a lap on a standard rep distance is a track rep, anything else is pace work.
+ *
+ * Then one smoothing pass so a lone odd lap takes the style of the laps around it, instead of
+ * flipping the line's style for a single lap: a fartlek lap that happens to land near 400m between
+ * pace laps keeps its pace; one off-distance GPS lap inside a set of 400s stays times-only. A long
+ * non-standard lap (a tempo) is never smoothed away — it really is pace work, even between track sets.
+ */
+export function paceFlags(work: Lap[]): boolean[] {
+  const flags = work.map((l) => l.std === null);
+
+  // Runs of equal flags: { start, len, flag }
+  const runs: { start: number; len: number; flag: boolean }[] = [];
+  flags.forEach((f, i) => {
+    const last = runs[runs.length - 1];
+    if (last && last.flag === f) last.len++;
+    else runs.push({ start: i, len: 1, flag: f });
+  });
+
+  if (runs.length === 1) return flags; // one style throughout (incl. a single-lap workout)
+
+  const out = [...flags];
+  runs.forEach((run, r) => {
+    if (run.len !== 1) return;
+    const lap = work[run.start]!;
+    if (run.flag && lap.seconds >= TEMPO_MIN_SECONDS) return; // a real tempo
+    // Runs alternate, so both neighbours (when there are two) have the opposite flag. Inside a
+    // sequence the lone lap always joins them; at either end it joins only a run of 2+ laps.
+    const prev = runs[r - 1];
+    const next = runs[r + 1];
+    const joins = prev && next ? true : (prev ?? next)!.len >= 2;
+    if (joins) out[run.start] = !run.flag;
+  });
+  return out;
 }
 
 /**
@@ -195,9 +242,9 @@ export function buildSplitsBlock(rawLaps: StravaLap[] | null | undefined): strin
   const work = classifyLaps(rawLaps ?? []).filter((l) => l.role === 'work');
   if (work.length === 0) return null;
 
-  const withPace = !isTrackWorkout(work);
+  const flags = paceFlags(work);
   let text = work
-    .map((l) => (withPace ? `${formatSplit(l.seconds)} @ ${formatPace(l.paceSeconds, l.meters)}/mi` : formatSplit(l.seconds)))
+    .map((l, i) => (flags[i] ? `${formatSplit(l.seconds)} @ ${formatPace(l.paceSeconds, l.meters)}/mi` : formatSplit(l.seconds)))
     .join(', ');
 
   if (text.length > MAX_BLOCK_CHARS) {
