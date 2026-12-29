@@ -111,9 +111,9 @@ export default function Home() {
           <h3 className="text-xs font-semibold uppercase tracking-wide text-gray-500">What it looks like on an activity</h3>
           <div className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-2xl p-4 space-y-3 shadow-sm">
             <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-full bg-gray-200 dark:bg-gray-700 flex items-center justify-center text-sm font-semibold text-gray-600 dark:text-gray-300">A</div>
+              <div className="w-9 h-9 rounded-full bg-gray-200 dark:bg-gray-700 flex items-center justify-center text-sm font-semibold text-gray-600 dark:text-gray-300">J</div>
               <div>
-                <p className="text-sm font-semibold text-gray-900 dark:text-gray-100 leading-tight">Alex R.</p>
+                <p className="text-sm font-semibold text-gray-900 dark:text-gray-100 leading-tight">Jane Doe</p>
                 <p className="text-xs text-gray-500">Tuesday at 6:12 AM · Track</p>
               </div>
             </div>
