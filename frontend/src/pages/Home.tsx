@@ -43,7 +43,7 @@ export default function Home() {
           {!loading && user ? (
             <Link
               to="/profile"
-              className="inline-flex items-center gap-2 bg-orange-500 hover:bg-orange-600 text-white font-semibold px-5 py-3 rounded-2xl transition-colors touch-manipulation"
+              className="inline-flex items-center gap-2 bg-orange-500 hover:bg-orange-600 text-white text-sm font-semibold px-4 py-2 rounded-xl transition-colors touch-manipulation"
             >
               Go to your workouts
             </Link>
