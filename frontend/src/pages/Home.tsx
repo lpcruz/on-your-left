@@ -6,6 +6,10 @@ import ReportIssueDialog from '../components/ReportIssueDialog';
 
 const API = import.meta.env.VITE_API_BASE ?? '';
 
+// A Google Form (responses go to a private sheet). The link is public by design.
+const REQUEST_ACCESS_URL =
+  'https://docs.google.com/forms/d/e/1FAIpQLSf7uwP5tsTU6CDQy4MjgbtHCx3zg7wpZHSZOqqenm8ZZ1qnaw/viewform';
+
 const SAMPLES = [
   { label: '8 × 400m intervals — titled 8x400', text: '72, 71, 73, 72, 70, 69, 71, 70' },
   { label: 'Tempo for time — titled 20min tempo', text: '20:00 @ 6:35/mi' },
@@ -75,6 +79,24 @@ export default function Home() {
             </a>
           )}
         </section>
+
+        {!loading && !user && (
+          <section className="rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 px-5 py-4 space-y-2">
+            <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100">Small alpha: seats are limited</h3>
+            <p className="text-sm text-gray-600 dark:text-gray-400 leading-relaxed">
+              Strava caps new apps at 10 athletes while they're in testing, so I'm opening seats a few at a time. Leave
+              your email and I'll let you know when one's free.
+            </p>
+            <a
+              href={REQUEST_ACCESS_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center text-sm font-semibold text-orange-600 dark:text-orange-400 hover:underline"
+            >
+              Request a seat →
+            </a>
+          </section>
+        )}
 
         <section className="space-y-3">
           {SAMPLES.map((x) => (
