@@ -37,7 +37,7 @@ Heroku config vars: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `STRAVA_CLIENT_
 personal access token (GitHub → Settings → Developer settings) limited to this repository with **Issues: Read and write**,
 and set it as the `GITHUB_ISSUES_TOKEN` config var (optionally `GITHUB_REPO=owner/name`). Issues show as authored by the
 token's owner, and the repo is public so they are too. Without the token the form falls back to a pre-filled GitHub link.
-Also create the labels `in-app`, `bug`, `enhancement`, `question` (GitHub skips unknown labels' colours but still creates the issue only if they exist, so add them once).
+The issues are labelled `in-app` plus `bug`, `enhancement` or `question`; create those labels in the repo first.
 
 Strava only delivers webhook events for athletes who've authorized your app, and new apps are limited to a single
 athlete until Strava approves a higher limit — fine for personal use.
