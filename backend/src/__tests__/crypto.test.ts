@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { randomBytes } from 'crypto';
-import { decryptSecret, encryptSecret, isEncrypted, assertEncryptionConfig } from '../lib/crypto.js';
+import { decryptSecret, encryptSecret, isEncrypted, assertEncryptionConfig } from '../lib/crypto.ts';
 
 const original = process.env.TOKEN_ENCRYPTION_KEY;
 beforeEach(() => { process.env.TOKEN_ENCRYPTION_KEY = randomBytes(32).toString('base64'); });

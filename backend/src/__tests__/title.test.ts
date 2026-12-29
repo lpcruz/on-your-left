@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { buildWorkoutTitle as title, isGenericTitle } from '../lib/title.js';
+import { buildWorkoutTitle as title, isGenericTitle } from '../lib/title.ts';
 
 const MI = 1609.344;
-const lap = (distance, elapsed_time) => ({ distance, elapsed_time, moving_time: elapsed_time });
-const set = (n, rep = 400, t = 72) =>
+const lap = (distance: number, elapsed_time: number) => ({ distance, elapsed_time, moving_time: elapsed_time });
+const set = (n: number, rep = 400, t = 72) =>
   Array.from({ length: n }).flatMap(() => [lap(rep, t), lap(200, 90)]).slice(0, -1);
 
 describe('buildWorkoutTitle', () => {
@@ -51,7 +51,7 @@ describe('buildWorkoutTitle', () => {
 });
 
 describe('cutdown title', () => {
-  const miles = (paces) => paces.map((t) => lap(MI, t));
+  const miles = (paces: number[]) => paces.map((t) => lap(MI, t));
   it('7 faster miles → 7mi cutdown', () => {
     expect(title(miles([480, 450, 425, 405, 385, 370, 360]))).toBe('7mi cutdown');
   });

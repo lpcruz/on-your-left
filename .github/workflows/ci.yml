@@ -24,12 +24,16 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: '20'
+          node-version: '24' # backend runs .ts natively (type stripping)
           cache: 'npm'
           cache-dependency-path: backend/package-lock.json
 
       - name: Install dependencies
         run: npm ci
+        working-directory: backend
+
+      - name: Typecheck
+        run: npm run typecheck
         working-directory: backend
 
       - name: Run unit tests

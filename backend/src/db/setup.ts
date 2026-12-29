@@ -5,7 +5,7 @@ import 'dotenv/config';
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
-import supabase from './client.js';
+import supabase from './client.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
 console.log('\n📋 Run this SQL once in your Supabase SQL editor:');

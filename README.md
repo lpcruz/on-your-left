@@ -19,7 +19,7 @@ Label a run **Workout** on Strava and Project Pahina adds one line of splits to 
 A run counts as a workout when Strava's workout type is **Workout**, or the title contains "workout".
 
 ## How it works
-Strava webhook → `POST /webhook/strava` → fetch activity + laps → `lib/splits.js` formats → `PUT` the description.
+Strava webhook → `POST /webhook/strava` → fetch activity + laps → `lib/splits.ts` formats → `PUT` the description.
 We handle both `create` and `update` events, since the type is usually set after upload. A dashboard (`/profile`) has an on/off switch, a "scan last 14 days" button, and history.
 
 ## Privacy

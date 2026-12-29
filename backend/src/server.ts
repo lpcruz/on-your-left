@@ -7,13 +7,13 @@ import express from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
-import apiRouter from './routes/api.js';
-import authRouter from './routes/auth.js';
-import webhookRouter from './routes/webhook.js';
-import { assertEncryptionConfig } from './lib/crypto.js';
+import apiRouter from './routes/api.ts';
+import authRouter from './routes/auth.ts';
+import webhookRouter from './routes/webhook.ts';
+import { assertEncryptionConfig } from './lib/crypto.ts';
 
 const app = express();
-const PORT = process.env.PORT || 3001;
+const PORT = Number(process.env.PORT) || 3001;
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const DIST = join(__dirname, '../..', 'frontend/dist');
 const isProd = process.env.NODE_ENV === 'production';
@@ -28,7 +28,7 @@ try {
     console.warn('⚠️  TOKEN_ENCRYPTION_KEY is not set — Strava tokens are being stored UNENCRYPTED');
   }
 } catch (err) {
-  console.error('❌', err.message);
+  console.error('❌', err instanceof Error ? err.message : String(err));
   process.exit(1);
 }
 
@@ -79,7 +79,7 @@ server.listen(PORT, '0.0.0.0', () => {
   console.log(`🏃 project-pahina API running on port ${PORT}`);
 });
 
-server.on('error', (err) => {
+server.on('error', (err: Error) => {
   console.error('❌ Server error:', err.message);
   process.exit(1);
 });

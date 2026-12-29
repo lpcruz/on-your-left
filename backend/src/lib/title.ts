@@ -10,7 +10,16 @@
  * Best effort: returns null when there's nothing sensible to say, and the
  * caller leaves the title alone.
  */
-import { classifyLaps, formatDuration, METERS_PER_MILE } from './splits.js';
+import { classifyLaps, formatDuration, METERS_PER_MILE } from './splits.ts';
+import type { Lap, StravaLap } from '../types.ts';
+
+/** A work lap plus what the title builder needs to group it. */
+interface Entry extends Lap {
+  key: string;
+  label: string;
+  /** Seconds spent recovering since the previous work lap; null for the first. */
+  gapBefore: number | null;
+}
 
 const MAX_TITLE = 60;
 const TEMPO_MIN_SECONDS = 480; // a single non-standard lap this long reads as a tempo
@@ -19,69 +28,69 @@ const TEMPO_MIN_SECONDS = 480; // a single non-standard lap this long reads as a
 const GENERIC_TITLE = /^((early |late )?(morning|lunch|afternoon|evening|night) (trail )?run|(trail )?run|workout)$/i;
 
 /** True when the title was never written by a human, so it's safe to replace. */
-export function isGenericTitle(name) {
+export function isGenericTitle(name: string | null | undefined): boolean {
   const n = (name ?? '').trim();
   return n === '' || GENERIC_TITLE.test(n);
 }
 
 /** "400m" → "400", "1 mi" → "1mi", "5k" → "5k" */
-function shortDistance(label) {
+function shortDistance(label: string): string {
   return label.replace(/ /g, '').replace(/m$/, '');
 }
 
 /** Rounded to 5s: 28→"30s", 180→"3min", 90→"1:30". */
-function shortDuration(seconds) {
+function shortDuration(seconds: number): string {
   const r = Math.round(seconds / 5) * 5;
   if (r < 60) return `${r}s`;
   if (r % 60 === 0) return `${r / 60}min`;
   return formatDuration(r);
 }
 
-function median(nums) {
+function median(nums: number[]): number {
   const s = [...nums].sort((a, b) => a - b);
   const mid = Math.floor(s.length / 2);
-  return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
+  return s.length % 2 ? s[mid]! : (s[mid - 1]! + s[mid]!) / 2;
 }
 
-function tempoLabel(lap) {
+function tempoLabel(lap: Lap): string {
   const mins = Math.round(lap.seconds / 60);
   if (Math.abs(lap.seconds - mins * 60) <= 15) return `${mins}min tempo`;
   return `${(lap.meters / METERS_PER_MILE).toFixed(1)}mi tempo`;
 }
 
 /** Consecutive same-key laps → "4x400", "1x800", "6x30s", "20min tempo". */
-function describeGroups(entries) {
-  const groups = [];
+function describeGroups(entries: Entry[]): string[] {
+  const groups: { key: string; laps: Entry[] }[] = [];
   for (const e of entries) {
     const prev = groups[groups.length - 1];
     if (prev && prev.key === e.key) prev.laps.push(e);
     else groups.push({ key: e.key, laps: [e] });
   }
   return groups.map((g) => {
-    const first = g.laps[0];
+    const first = g.laps[0]!;
     if (g.laps.length === 1 && !first.std && first.seconds >= TEMPO_MIN_SECONDS) return tempoLabel(first);
     return `${g.laps.length}x${first.label}`;
   });
 }
 
 /** Back-to-back equal-distance laps, each about as fast or faster than the last → "7mi cutdown". */
-function cutdownTitle(entries) {
+function cutdownTitle(entries: Entry[]): string | null {
   if (entries.length < 3 || !entries.every((e) => e.gapBefore === null || e.gapBefore === 0)) return null;
   const typical = median(entries.map((e) => e.meters));
   if (entries.some((e) => Math.abs(e.meters - typical) > typical * 0.05)) return null;
-  const faster = entries.filter((e, i) => i > 0 && e.paceSecs < entries[i - 1].paceSecs).length;
-  const steady = entries.every((e, i) => i === 0 || e.paceSecs <= entries[i - 1].paceSecs * 1.03);
-  const first = entries[0].paceSecs, last = entries[entries.length - 1].paceSecs;
+  const faster = entries.filter((e, i) => i > 0 && e.paceSecs < entries[i - 1]!.paceSecs).length;
+  const steady = entries.every((e, i) => i === 0 || e.paceSecs <= entries[i - 1]!.paceSecs * 1.03);
+  const first = entries[0]!.paceSecs, last = entries[entries.length - 1]!.paceSecs;
   if (!steady || faster < (entries.length - 1) * 0.6 || last > first * 0.95) return null;
   const miles = entries.reduce((a, e) => a + e.meters, 0) / METERS_PER_MILE;
   return `${Math.round(miles)}mi cutdown`;
 }
 
-export function buildWorkoutTitle(rawLaps) {
+export function buildWorkoutTitle(rawLaps: StravaLap[] | null | undefined): string | null {
   const laps = classifyLaps(rawLaps ?? []);
 
   // Work laps, each with the time spent recovering since the previous work lap.
-  const entries = [];
+  const entries: Entry[] = [];
   let gap = 0;
   for (const lap of laps) {
     if (lap.role !== 'work') {
@@ -102,14 +111,15 @@ export function buildWorkoutTitle(rawLaps) {
   if (cutdown) return cutdown;
 
   // Sets: a recovery much longer than the usual one between reps starts a new set.
-  let title = null;
-  const gaps = entries.slice(1).map((e) => e.gapBefore);
+  let title: string | null = null;
+  const gaps = entries.slice(1).map((e) => e.gapBefore ?? 0);
   if (gaps.length >= 3) {
     const m = median(gaps);
-    const sets = [[entries[0]]];
+    const sets: Entry[][] = [[entries[0]!]];
     for (const e of entries.slice(1)) {
-      if (e.gapBefore > m * 1.8 && e.gapBefore - m >= 30) sets.push([e]);
-      else sets[sets.length - 1].push(e);
+      const g = e.gapBefore ?? 0;
+      if (g > m * 1.8 && g - m >= 30) sets.push([e]);
+      else sets[sets.length - 1]!.push(e);
     }
     if (sets.length >= 2) {
       const sigs = sets.map((set) => describeGroups(set).join(', '));

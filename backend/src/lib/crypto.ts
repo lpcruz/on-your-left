@@ -26,14 +26,14 @@ function getKey() {
   return key;
 }
 
-export const isEncrypted = (value) => typeof value === 'string' && value.startsWith(PREFIX);
+export const isEncrypted = (value: unknown): value is string => typeof value === 'string' && value.startsWith(PREFIX);
 
 /** Throws if the key is set but malformed. Returns whether encryption is active. */
 export function assertEncryptionConfig() {
   return getKey() !== null;
 }
 
-export function encryptSecret(plain) {
+export function encryptSecret<T extends string | null | undefined>(plain: T): T | string {
   const key = getKey();
   if (!key || plain == null) return plain;
   const iv = randomBytes(IV_LEN);
@@ -42,7 +42,7 @@ export function encryptSecret(plain) {
   return PREFIX + Buffer.concat([iv, cipher.getAuthTag(), ciphertext]).toString('base64');
 }
 
-export function decryptSecret(stored) {
+export function decryptSecret(stored: string): string {
   if (!isEncrypted(stored)) return stored; // legacy plaintext
   const key = getKey();
   if (!key) throw new Error('TOKEN_ENCRYPTION_KEY is required to read encrypted tokens');

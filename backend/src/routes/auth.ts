@@ -11,14 +11,19 @@
  *   POST /auth/logout         → clear cookie
  */
 import { Router } from 'express';
+import type { CookieOptions } from 'express';
+import rateLimit from 'express-rate-limit';
 import jwt from 'jsonwebtoken';
 import { randomBytes, timingSafeEqual } from 'crypto';
-import supabase from '../db/client.js';
-import requireUser from '../middleware/requireUser.js';
-import { encryptSecret } from '../lib/crypto.js';
-import { disconnectUser } from '../strava/disconnect.js';
+import supabase from '../db/client.ts';
+import requireUser from '../middleware/requireUser.ts';
+import { encryptSecret } from '../lib/crypto.ts';
+import { disconnectUser } from '../strava/disconnect.ts';
 
 const router = Router();
+
+// Generous for real use (a login is a handful of requests), tight enough to blunt brute-forcing and abuse.
+router.use(rateLimit({ windowMs: 60_000, limit: 60, standardHeaders: true, legacyHeaders: false }));
 
 const CLIENT_ID     = process.env.STRAVA_CLIENT_ID;
 const CLIENT_SECRET = process.env.STRAVA_CLIENT_SECRET;
@@ -33,21 +38,39 @@ const SCOPE = 'read,activity:read_all,activity:write';
 // Cookie options are written inline at each res.cookie() call so the flags are visible to reviewers and scanners.
 const IS_PROD = process.env.NODE_ENV === 'production';
 // Clearing must use the same attributes the cookie was set with.
-const cookieOptions = (maxAge) => ({ httpOnly: true, sameSite: 'lax', secure: IS_PROD, maxAge });
+const cookieOptions = (maxAge: number): CookieOptions => ({ httpOnly: true, sameSite: 'lax', secure: IS_PROD, maxAge });
 const SESSION_MAX_AGE = 30 * 24 * 60 * 60 * 1000; // 30 days
 const STATE_MAX_AGE = 10 * 60 * 1000;
+
+interface StravaTokenResponse {
+  access_token?: string;
+  refresh_token: string;
+  expires_at: number;
+  athlete: {
+    id: number;
+    firstname: string;
+    lastname: string;
+    profile_medium?: string;
+    profile?: string;
+    city?: string;
+    state?: string;
+    country?: string;
+  };
+}
+
+type SessionPayload = { userId: number | string };
 
 // Login-CSRF protection: a random `state` is bound to this browser by a short-lived cookie
 // and must come back unchanged from Strava, or the callback is rejected.
 const STATE_COOKIE = 'pahina_oauth_state';
 
-function stateMatches(expected, actual) {
+function stateMatches(expected: unknown, actual: unknown): boolean {
   if (typeof expected !== 'string' || typeof actual !== 'string' || expected.length !== actual.length) return false;
   return timingSafeEqual(Buffer.from(expected), Buffer.from(actual));
 }
 
 // ── GET /auth/strava ──────────────────────────────────────────────────────────
-router.get('/strava', (req, res) => {
+router.get('/strava', (_req, res) => {
   if (!CLIENT_ID) return res.status(503).json({ error: 'Strava not configured' });
 
   const state = randomBytes(16).toString('hex');
@@ -93,7 +116,7 @@ router.get('/strava/callback', async (req, res) => {
       }),
     });
 
-    const tokenData = await tokenRes.json();
+    const tokenData = (await tokenRes.json()) as StravaTokenResponse;
     if (!tokenData.access_token) {
       console.error('Strava token exchange failed:', tokenData);
       return res.redirect(`${FRONTEND_URL}?auth=error`);
@@ -140,7 +163,7 @@ router.get('/strava/callback', async (req, res) => {
     res.cookie('pahina_session', token, { httpOnly: true, sameSite: 'lax', secure: IS_PROD, maxAge: SESSION_MAX_AGE });
     res.redirect(`${FRONTEND_URL}/profile?auth=success`);
   } catch (err) {
-    console.error('Auth callback error:', err.message);
+    console.error('Auth callback error:', err instanceof Error ? err.message : String(err));
     res.redirect(`${FRONTEND_URL}?auth=error`);
   }
 });
@@ -151,7 +174,7 @@ router.get('/me', async (req, res) => {
   if (!token) return res.status(401).json({ user: null });
 
   try {
-    const payload = jwt.verify(token, JWT_SECRET);
+    const payload = jwt.verify(token, JWT_SECRET) as SessionPayload;
 
     const { data: user, error } = await supabase
       .from('users')
@@ -168,7 +191,7 @@ router.get('/me', async (req, res) => {
 });
 
 // ── POST /auth/logout ─────────────────────────────────────────────────────────
-router.post('/logout', (req, res) => {
+router.post('/logout', (_req, res) => {
   res.clearCookie('pahina_session', cookieOptions(0));
   res.json({ ok: true });
 });
@@ -181,7 +204,7 @@ router.post('/disconnect', requireUser, async (req, res) => {
     res.clearCookie('pahina_session', cookieOptions(0));
     res.json({ ok: true, revoked });
   } catch (err) {
-    console.error('Disconnect failed:', err.message);
+    console.error('Disconnect failed:', err instanceof Error ? err.message : String(err));
     res.status(500).json({ error: 'Could not delete your data. Try again.' });
   }
 });
@@ -192,8 +215,8 @@ router.patch('/preferences', async (req, res) => {
   if (!token) return res.status(401).json({ error: 'Not authenticated' });
 
   try {
-    const payload = jwt.verify(token, JWT_SECRET);
-    const updates = {};
+    const payload = jwt.verify(token, JWT_SECRET) as SessionPayload;
+    const updates: Record<string, boolean> = {};
     for (const key of ['auto_describe', 'auto_title']) {
       if (key in req.body) {
         if (typeof req.body[key] !== 'boolean') return res.status(400).json({ error: `${key} must be a boolean` });

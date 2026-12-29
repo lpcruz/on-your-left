@@ -5,8 +5,8 @@
  *   TOKEN_ENCRYPTION_KEY=... npm run db:encrypt-tokens
  */
 import 'dotenv/config';
-import supabase from './client.js';
-import { assertEncryptionConfig, encryptSecret, isEncrypted } from '../lib/crypto.js';
+import supabase from './client.ts';
+import { assertEncryptionConfig, encryptSecret, isEncrypted } from '../lib/crypto.ts';
 
 if (!assertEncryptionConfig()) {
   console.error('❌ Set TOKEN_ENCRYPTION_KEY first (openssl rand -base64 32)');
