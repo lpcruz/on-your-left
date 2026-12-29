@@ -93,15 +93,15 @@ export default function Home() {
               ) : (
                 <a
                   href={connectHref}
-                  className="inline-flex items-center gap-2 bg-orange-500 hover:bg-orange-600 text-white font-semibold px-5 py-3 rounded-2xl transition-colors touch-manipulation"
+                  className="inline-flex items-center bg-orange-500 hover:bg-orange-600 text-white text-sm font-semibold px-4 py-2 rounded-xl transition-colors touch-manipulation"
                 >
                   Connect with Strava
                 </a>
               )}
-              <p className="text-xs text-gray-500">
-                {closed ? 'Want in?' : 'Seats are limited during the alpha. No seat yet?'}{' '}
+              <p className="text-xs text-gray-500 leading-relaxed">
+                Small alpha: Strava caps new apps at 10 athletes, so seats are limited.{' '}
                 <a href={REQUEST_ACCESS_URL} target="_blank" rel="noopener noreferrer" className="text-orange-600 dark:text-orange-400 hover:underline">
-                  Request access
+                  Request a seat
                 </a>
                 .
                 {closed && (
@@ -114,24 +114,6 @@ export default function Home() {
             </div>
           )}
         </section>
-
-        {!loading && !user && (
-          <section className="rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 px-5 py-4 space-y-2">
-            <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100">Small alpha: seats are limited</h3>
-            <p className="text-sm text-gray-600 dark:text-gray-400 leading-relaxed">
-              Strava caps new apps at 10 athletes while they're in testing, so I'm opening seats a few at a time. Leave
-              your email and I'll let you know when one's free.
-            </p>
-            <a
-              href={REQUEST_ACCESS_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center text-sm font-semibold text-orange-600 dark:text-orange-400 hover:underline"
-            >
-              Request a seat →
-            </a>
-          </section>
-        )}
 
         <section aria-label="Example of an activity description" className="space-y-2">
           <h3 className="text-xs font-semibold uppercase tracking-wide text-gray-500">What it looks like on an activity</h3>
@@ -157,17 +139,18 @@ export default function Home() {
           <p className="text-[11px] text-gray-400">An illustration with made-up data, not a real activity.</p>
         </section>
 
-        <p className="text-xs text-gray-500 leading-relaxed">
-          Project Pahina only reads your activities to write splits (and, if you choose, titles) back to Strava.
-          Your Strava tokens are stored encrypted, and you can disconnect and delete everything from your profile at any time.
-        </p>
-
-        <p className="text-xs text-gray-500">
-          Something wrong, or an idea?{' '}
-          <button type="button" onClick={() => setReporting(true)} className="underline hover:text-gray-700 dark:hover:text-gray-300">
-            Report an issue
-          </button>
-        </p>
+        <footer className="border-t border-gray-200 dark:border-gray-800 pt-4 space-y-2 text-xs text-gray-500 leading-relaxed">
+          <p>
+            Project Pahina only reads your activities to write splits (and, if you choose, titles) back to Strava.
+            Your Strava tokens are stored encrypted, and you can disconnect and delete everything from your profile at any time.
+          </p>
+          <p>
+            Something wrong, or an idea?{' '}
+            <button type="button" onClick={() => setReporting(true)} className="underline hover:text-gray-700 dark:hover:text-gray-300">
+              Report an issue
+            </button>
+          </p>
+        </footer>
         {reporting && <ReportIssueDialog onClose={() => setReporting(false)} />}
       </main>
     </div>

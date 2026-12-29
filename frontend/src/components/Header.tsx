@@ -131,15 +131,6 @@ export default function Header({ title, showBack = false }: { title?: string; sh
           </button>
         )}
 
-        {!showBack && (
-          <Link to="/" aria-label="Home" className="flex items-center gap-2">
-            <svg className="w-5 h-5 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-                d="M13 10V3L4 14h7v7l9-11h-7z" />
-            </svg>
-          </Link>
-        )}
-
         {title ? (
           <div className="flex-1 min-w-0">
             <h1 className="font-bold text-gray-900 dark:text-gray-100 text-lg leading-tight truncate">{title}</h1>
