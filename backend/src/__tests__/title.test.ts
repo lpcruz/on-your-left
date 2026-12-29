@@ -58,6 +58,34 @@ describe('stray slivers', () => {
   });
 });
 
+describe('fartlek', () => {
+  const MIL = 1609.344;
+  const jog = lap(110, 70);
+  // Tempo, then a timed pyramid at ~5:50/mi. The 1:31s cover ~420m and the 1:45s ~480m, so some
+  // land near 400m/500m by coincidence; the 2:00s (~540m) and the last 1:31 (~424m) don't.
+  const session = () => [
+    lap(1600, 540),
+    lap(MIL * 3.308, 1201), jog,
+    lap(418, 91), jog, lap(482, 105), jog, lap(542, 120), jog, lap(541, 120), jog, lap(481, 105), jog, lap(424, 91),
+    lap(MIL, 600),
+  ];
+  it('names a timed pyramid a fartlek instead of 1x400, 1x500...', () => {
+    expect(title(session())).toBe('20min tempo, fartlek 1:30-1:45-2x2min-1:45-1:30');
+  });
+  it('simple timed ladder: 1-2-3-2-1 min', () => {
+    const f = [60, 120, 180, 120, 60].flatMap((t) => [lap(t * 3.9, t), jog]);
+    expect(title(f)).toBe('fartlek 1min-2min-3min-2min-1min');
+  });
+  it('identical timed reps are still just NxTime, not a fartlek', () => {
+    expect(title([60, 60, 60, 60].flatMap((t) => [lap(t * 3.9, t), jog]))).toBe('4x1min');
+  });
+  it('a track set with tidy times and accurate distances is not mistaken for a fartlek', () => {
+    // 400 @ 90s, 600 @ 135s, 800 @ 180s, back down; distances within 1% of standard
+    const t = [[400, 90], [602, 135], [799, 180], [801, 180], [601, 135], [401, 90]] as const;
+    expect(title(t.flatMap(([d, s]) => [lap(d, s), jog]))).toBe('1x400, 1x600, 2x800, 1x600, 1x400');
+  });
+});
+
 describe('timed reps', () => {
   const MIL = 1609.344;
   it('real hill session (41s, 40s, 43s, 41s reps; one lands on 196m) → 4x40s, cool-down ignored', () => {
