@@ -39,7 +39,7 @@ beforeEach(() => {
   upserts.length = 0;
   stravaCalls = 0;
   globalThis.fetch = vi.fn(async (url, init) => {
-    if (String(url).startsWith('https://www.strava.com')) {
+    if (new URL(String(url)).hostname === 'www.strava.com') {
       stravaCalls++;
       return { json: async () => ({ access_token: 'a', refresh_token: 'r', expires_at: 1, athlete: { id: 9, firstname: 'A', lastname: 'B' } }) };
     }
