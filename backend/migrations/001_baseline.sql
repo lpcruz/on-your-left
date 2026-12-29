@@ -1,5 +1,5 @@
--- project-pahina database schema (workout splits)
--- Run in the Supabase SQL editor. Safe to re-run.
+-- Baseline: the schema as of the first automated migration. Every statement is idempotent, so it
+-- is a no-op on the existing production database and builds everything on a fresh one.
 
 CREATE TABLE IF NOT EXISTS users (
   id                SERIAL PRIMARY KEY,

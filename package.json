@@ -12,9 +12,9 @@
     "build": "npm run build --prefix frontend",
     "start": "node backend/src/server.ts",
     "heroku-postbuild": "npm install --prefix frontend --include=dev && npm run build --prefix frontend && npm install --prefix backend",
-    "db:setup": "npm run db:setup --prefix backend",
     "strava:subscribe": "npm run strava:subscribe --prefix backend --",
-    "db:encrypt-tokens": "npm run db:encrypt-tokens --prefix backend"
+    "db:encrypt-tokens": "npm run db:encrypt-tokens --prefix backend",
+    "db:migrate": "npm run db:migrate --prefix backend"
   },
   "devDependencies": {
     "concurrently": "^9.2.5"

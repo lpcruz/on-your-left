@@ -7,13 +7,13 @@
   "scripts": {
     "dev": "nodemon --ext ts,json --exec node src/server.ts",
     "start": "node src/server.ts",
-    "db:setup": "node src/db/setup.ts",
     "test": "vitest run",
     "test:watch": "vitest",
     "strava:subscribe": "node src/strava/subscribe.ts",
     "db:encrypt-tokens": "node src/db/encrypt-tokens.ts",
     "typecheck": "tsc --noEmit",
-    "strava:laps": "node src/strava/laps.ts"
+    "strava:laps": "node src/strava/laps.ts",
+    "db:migrate": "node src/db/migrate.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.104.1",
@@ -23,7 +23,8 @@
     "express": "^5.1.0",
     "express-rate-limit": "^7.5.0",
     "helmet": "^8.0.0",
-    "jsonwebtoken": "^9.0.3"
+    "jsonwebtoken": "^9.0.3",
+    "pg": "^8.23.1"
   },
   "devDependencies": {
     "@types/cookie-parser": "^1.4.10",
@@ -31,6 +32,7 @@
     "@types/express": "^5.0.6",
     "@types/jsonwebtoken": "^9.0.10",
     "@types/node": "^26.6.12",
+    "@types/pg": "^8.23.1",
     "nodemon": "^3.1.9",
     "typescript": "^7.1.2",
     "vitest": "^5.1.2"

@@ -12,12 +12,21 @@ cp backend/.env.example backend/.env   # fill in Supabase + Strava values
 ## 3. Database
 ```bash
 npm install && npm install --prefix backend && npm install --prefix frontend
-npm run db:setup     # prints schema.sql for the Supabase SQL editor, then verifies tables
 ```
-The "show change from previous rep" setting needs one column — run `ALTER TABLE users ADD COLUMN IF NOT EXISTS show_changes BOOLEAN NOT NULL DEFAULT false;` (it's at the bottom of `schema.sql`). Until you do, the app works as before and that toggle just won't save.
-The "fix reps I lapped late" setting needs one more: `ALTER TABLE users ADD COLUMN IF NOT EXISTS calibrate_reps BOOLEAN NOT NULL DEFAULT false;`.
+The schema lives in `backend/migrations/` as numbered SQL files (`001_baseline.sql`, …). They are applied automatically
+on every Heroku deploy (the `release:` line in the `Procfile`, before the new version goes live; if one fails the release
+is aborted and the old version keeps running). CI also applies them to an empty Postgres on every PR.
 
-Upgrading the old crowd tracker? Also run `backend/src/db/migrations/002_from_crowd_tracker.sql` (drops the old tables).
+- **Set `DATABASE_URL` on Heroku** to Supabase's *Session pooler* connection string (Project → Connect → Session pooler,
+  port 5432). Heroku can't reach Supabase's direct host (IPv6 only), and the transaction pooler (6543) doesn't support
+  the advisory lock the runner uses. Without `DATABASE_URL` the release step warns and skips, so nothing breaks, but the
+  database won't change.
+- **Changing the schema:** add the next file (`backend/migrations/002_what_it_does.sql`) in your PR, written to be safe to
+  re-run (`ADD COLUMN IF NOT EXISTS`, …). Never edit a migration that's been merged.
+- **First setup or local dev:** put `DATABASE_URL` in `backend/.env` and run `npm run db:migrate`.
+
+The older `backend/src/db/migrations/002_from_crowd_tracker.sql` (drops the pre-splits tables) is deliberately not part of
+this and still has to be run by hand, once, if you're upgrading the old crowd tracker.
 
 ## 4. Run
 ```bash
