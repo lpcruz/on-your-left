@@ -33,6 +33,13 @@ const API_BASE      = process.env.API_BASE ?? 'http://localhost:3001';
 
 // Strava requires activity:read_all for webhook-delivered activities
 const SCOPE = 'read,activity:read_all,activity:write';
+// Strava lets people untick boxes on the consent screen; without these we can neither read laps
+// (private activities included) nor write the description, so the connection would silently do nothing.
+const REQUIRED_SCOPES = ['activity:read_all', 'activity:write'];
+const grantedAll = (scope: unknown) => {
+  const granted = typeof scope === 'string' ? scope.split(',') : [];
+  return REQUIRED_SCOPES.every((s) => granted.includes(s));
+};
 
 // `secure` is off only outside production: browsers refuse Secure cookies on plain-http localhost.
 // Cookie options are written inline at each res.cookie() call so the flags are visible to reviewers and scanners.
@@ -101,6 +108,11 @@ router.get('/strava/callback', async (req, res) => {
 
   if (error || !code) {
     return res.redirect(`${FRONTEND_URL}?auth=denied`);
+  }
+
+  // Checked before the code exchange, so a partial grant never creates a connection.
+  if (!grantedAll(scope)) {
+    return res.redirect(`${FRONTEND_URL}?auth=scope`);
   }
 
   try {

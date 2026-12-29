@@ -16,7 +16,8 @@ export default function Home() {
   const { user, loading } = useAuth();
   const [params] = useSearchParams();
   const [reporting, setReporting] = useState(false);
-  const authError = ['denied', 'error'].includes(params.get('auth') ?? '');
+  const authParam = params.get('auth');
+  const authError = authParam === 'denied' || authParam === 'error' || authParam === 'scope';
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-950">
@@ -24,7 +25,9 @@ export default function Home() {
       <main className="max-w-lg mx-auto px-4 py-8 space-y-6">
         {authError && (
           <div className="rounded-2xl border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/40 px-4 py-3 text-sm text-red-700 dark:text-red-400">
-            Strava connection didn't complete. Give it another try.
+            {authParam === 'scope'
+              ? 'Pahina needs to read your activities and update their descriptions. Connect again and leave all the permission boxes ticked on Strava’s page.'
+              : 'Strava connection didn’t complete. Give it another try.'}
           </div>
         )}
 
