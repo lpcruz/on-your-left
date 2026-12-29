@@ -14,6 +14,8 @@
  *   the distance is the point and the title ("8x400") says it.
  * - Pace work (tempo for time, hill sprints, fartlek — non-standard distances)
  *   adds "@ average mile pace", since pace is what matters.
+ * - Optionally (a profile setting) each rep after the first shows its change from the previous
+ *   comparable rep: "36, 37 (↑1s), 35 (↓2s)" — ↑ means the time went up (slower).
  * - Decided lap by lap, so a single activity can mix both ("6x400, 20:00 tempo,
  *   hill sprints"); see paceFlags for how stray laps are smoothed.
  * - Warm-up, cool-down and recovery laps are left out. Many athletes record
@@ -314,13 +316,37 @@ export function paceFlags(work: Lap[]): boolean[] {
  * One line: the time of every work lap, in order. Recovery/warm-up/cool-down laps are skipped.
  * Returns null if there are no work laps.
  */
-export function buildSplitsBlock(rawLaps: StravaLap[] | null | undefined): string | null {
+/** Time change as written: "↑1s", "↓2s", "↑1:17" (past a minute it's m:ss), or "=" when identical. */
+export function formatChange(deltaSeconds: number): string {
+  if (deltaSeconds === 0) return '=';
+  const abs = Math.abs(deltaSeconds);
+  return `${deltaSeconds > 0 ? '↑' : '↓'}${abs < 60 ? `${abs}s` : formatDuration(abs)}`;
+}
+
+/** Only compare laps that are meant to be the same rep: same standard distance, or similar timed laps. */
+function comparable(a: Lap, b: Lap): boolean {
+  if (a.std && b.std) return a.std.label === b.std.label;
+  if (a.std || b.std) return false;
+  return Math.max(a.seconds, b.seconds) / Math.min(a.seconds, b.seconds) <= 1.25;
+}
+
+export function buildSplitsBlock(
+  rawLaps: StravaLap[] | null | undefined,
+  { showChanges = false }: { showChanges?: boolean } = {}
+): string | null {
   const work = classifyLaps(rawLaps ?? []).filter((l) => l.role === 'work');
   if (work.length === 0) return null;
 
   const flags = paceFlags(work);
   let text = work
-    .map((l, i) => (flags[i] ? `${formatSplit(l.seconds)} @ ${paceLabel(l)}` : formatSplit(l.seconds)))
+    .map((l, i) => {
+      const prev = work[i - 1];
+      const change =
+        showChanges && prev && comparable(prev, l)
+          ? ` (${formatChange(Math.round(l.seconds) - Math.round(prev.seconds))})`
+          : '';
+      return `${formatSplit(l.seconds)}${change}${flags[i] ? ` @ ${paceLabel(l)}` : ''}`;
+    })
     .join(', ');
 
   if (text.length > MAX_BLOCK_CHARS) {
@@ -336,10 +362,11 @@ const LEGACY_RE = new RegExp(
   `${LEGACY_START}[\\s\\S]*?${LEGACY_END.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`
 );
 // We write no label, so we recognise our own line by its shape: nothing but times (m:ss, or bare
-// seconds like "36"), optional "@ pace/mi", commas — optionally cut off with " …". Lines from
+// seconds like "36"), optional "(↑2s)" change, optional "@ pace/mi [GAP]", commas — optionally cut off with " …". Lines from
 // earlier versions, which also had rep labels (400m, 2 mi, 5k) and " | ", still match so they get replaced.
 const TIME = String.raw`\d+(?::\d\d){1,2}`;
-const ITEM = String.raw`(?:(?:\d+m|\d+ mi|\d+k) )?(?:${TIME}|\d{1,2})(?: @ ${TIME}/mi(?: GAP)?)?`;
+const DELTA = String.raw` \((?:=|[↑↓](?:\d+s|\d+:\d\d))\)`;
+const ITEM = String.raw`(?:(?:\d+m|\d+ mi|\d+k) )?(?:${TIME}|\d{1,2})(?:${DELTA})?(?: @ ${TIME}/mi(?: GAP)?)?`;
 const LINE_RE = new RegExp(String.raw`^${ITEM}(?:(?:, | \| )${ITEM})*(?: …)?$`, 'm');
 
 /** Replace our previous splits (old block or numbers-only line) in a description, or append. */
