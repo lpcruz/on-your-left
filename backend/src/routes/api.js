@@ -2,6 +2,7 @@
  * Dashboard API (all routes require a session).
  *
  *   GET  /api/workouts                       recent workouts we've written splits to
+ *   GET  /api/workouts/candidates            recent Workout-labelled runs on Strava (for previewing)
  *   POST /api/workouts/sync                  scan the last 14 days of Strava runs
  *   GET  /api/workouts/:activityId/preview   build the splits text, write nothing
  *   POST /api/workouts/:activityId/apply     build + write now
@@ -31,6 +32,22 @@ router.get('/workouts', async (req, res) => {
 
   if (error) return res.status(500).json({ error: error.message });
   res.json({ workouts: data });
+});
+
+router.get('/workouts/candidates', async (req, res) => {
+  try {
+    const token = await getUserAccessToken(req.user);
+    const after = Math.floor(Date.now() / 1000) - 30 * 86400;
+    const activities = await listActivities(token, { after, perPage: 50 });
+    res.json({
+      activities: activities
+        .filter(isWorkoutRun)
+        .map((a) => ({ id: a.id, name: a.name, start_date: a.start_date, distance: a.distance })),
+    });
+  } catch (err) {
+    console.error('candidates failed:', err.message);
+    res.status(502).json({ error: 'Could not load runs from Strava' });
+  }
 });
 
 router.post('/workouts/sync', async (req, res) => {

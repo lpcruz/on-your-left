@@ -44,7 +44,7 @@ async function titleWrittenByUs(activityId) {
  * @param {object} [opts]
  * @param {boolean} [opts.dryRun]            build text/title but don't touch Strava or the DB
  * @param {boolean} [opts.writeDescription]  false → leave the description alone (title only)
- * @returns {Promise<{status: string, text?: string, title?: string|null}>}
+ * @returns {Promise<{status: string, text?: string, title?: string|null, currentTitle?: string, titleApplies?: boolean}>}
  *   status: updated | unchanged | preview | skipped-not-workout | skipped-no-laps
  */
 export async function processActivity(user, activityId, { dryRun = false, writeDescription = true } = {}) {
@@ -58,7 +58,18 @@ export async function processActivity(user, activityId, { dryRun = false, writeD
 
   const title = buildWorkoutTitle(activity.laps);
 
-  if (dryRun) return { status: 'preview', text: block, title };
+  // Only replace default Strava titles, or one we wrote earlier — never a title the athlete typed.
+  let newName = null;
+  if (
+    user.auto_title && title && title !== activity.name &&
+    (isGenericTitle(activity.name) || (await titleWrittenByUs(activity.id)) === activity.name)
+  ) {
+    newName = title;
+  }
+
+  if (dryRun) {
+    return { status: 'preview', text: block, title, currentTitle: activity.name, titleApplies: !!newName };
+  }
 
   const body = {};
 
@@ -67,11 +78,7 @@ export async function processActivity(user, activityId, { dryRun = false, writeD
     if (description !== (activity.description ?? '')) body.description = description;
   }
 
-  if (user.auto_title && title && title !== activity.name) {
-    if (isGenericTitle(activity.name) || (await titleWrittenByUs(activity.id)) === activity.name) {
-      body.name = title;
-    }
-  }
+  if (newName) body.name = newName;
 
   if (!Object.keys(body).length) return { status: 'unchanged', text: block, title };
 
