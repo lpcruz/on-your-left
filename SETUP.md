@@ -1,4 +1,4 @@
-# Setup
+# Project Pahina — Setup
 
 ## 1. Strava app
 Create an API app at https://www.strava.com/settings/api. Set the **Authorization Callback Domain** to your host
