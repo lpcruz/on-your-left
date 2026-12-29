@@ -1,6 +1,8 @@
+import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import Header from '../components/Header';
+import ReportIssueDialog from '../components/ReportIssueDialog';
 
 const API = import.meta.env.VITE_API_BASE ?? '';
 
@@ -13,6 +15,7 @@ const SAMPLES = [
 export default function Home() {
   const { user, loading } = useAuth();
   const [params] = useSearchParams();
+  const [reporting, setReporting] = useState(false);
   const authError = ['denied', 'error'].includes(params.get('auth') ?? '');
 
   return (
@@ -64,6 +67,14 @@ export default function Home() {
           Project Pahina only reads your activities to write splits (and, if you choose, titles) back to Strava.
           Your Strava tokens are stored encrypted, and you can disconnect and delete everything from your profile at any time.
         </p>
+
+        <p className="text-xs text-gray-500">
+          Something wrong, or an idea?{' '}
+          <button type="button" onClick={() => setReporting(true)} className="underline hover:text-gray-700 dark:hover:text-gray-300">
+            Report an issue
+          </button>
+        </p>
+        {reporting && <ReportIssueDialog onClose={() => setReporting(false)} />}
       </main>
     </div>
   );

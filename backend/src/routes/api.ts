@@ -6,6 +6,7 @@
  *   POST /api/workouts/sync                  scan the last 14 days of Strava runs
  *   GET  /api/workouts/:activityId/preview   build the splits text, write nothing
  *   POST /api/workouts/:activityId/apply     build + write now
+ *   POST /api/report                         file a GitHub issue on this repo from the in-app form
  */
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
@@ -13,12 +14,34 @@ import supabase from '../db/client.ts';
 import requireUser from '../middleware/requireUser.ts';
 import { getUserAccessToken, listActivitiesSince } from '../strava/client.ts';
 import { isWorkoutRun } from '../lib/splits.ts';
+import { createIssue, parseReport } from '../lib/issue.ts';
 import { processActivity } from '../workouts/process.ts';
 
 const router = Router();
 
 router.use(rateLimit({ windowMs: 60_000, limit: 30, standardHeaders: true, legacyHeaders: false }));
 router.use(requireUser);
+
+// Issues are public and cost a GitHub API call: a handful per person per hour is plenty.
+const reportLimit = rateLimit({
+  windowMs: 60 * 60_000,
+  limit: 5,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: (req) => String(req.user?.id ?? 'anon'),
+  message: { error: 'You\'ve sent a few reports already — please try again later.' },
+});
+
+router.post('/report', reportLimit, async (req, res) => {
+  if (!process.env.GITHUB_ISSUES_TOKEN) {
+    return res.status(503).json({ error: 'Reporting from the app isn\'t set up.', fallback: true });
+  }
+  const report = parseReport(req.body);
+  if (!report) return res.status(400).json({ error: 'Please add a short summary and some details.' });
+  const issue = await createIssue(report);
+  if (!issue) return res.status(502).json({ error: 'GitHub didn\'t accept the report.', fallback: true });
+  res.status(201).json({ ok: true, number: issue.number, url: issue.url });
+});
 
 // The id is interpolated into a Strava API path — digits only, so it can't smuggle in "../".
 router.param('activityId', (_req, res, next, id: string) => {
