@@ -11,8 +11,9 @@ Label a run **Workout** on Strava and Project Pahina adds one line of splits to 
 ```
 
 - The time of each work lap, in order, comma-separated. Under a minute it's bare seconds (`36`); otherwise `m:ss`.
-- **Track workouts** (most laps are a standard rep distance — 200m, 400m, 800m, 1k, mile…) show **times only**. Turn on the title toggle if you want the shape (`8x400`) in the title.
-- **Pace workouts** — tempo for time, hill sprints, fartlek (mostly non-standard distances) — add **`@ average mile pace`** to every lap, since pace is the point. The call is made per workout, not per lap.
+- **Track reps** (a standard distance — 200m, 400m, 800m, 1k, mile…) show **times only**. Turn on the title toggle if you want the shape (`8x400`) in the title.
+- **Pace work** — tempo for time, hill sprints, fartlek (non-standard distances) — adds **`@ average mile pace`**, since pace is the point.
+- It's decided **lap by lap**, so one activity can combine everything: `1:12, 1:11, 1:13, 1:12, 20:00 @ 6:35/mi, 30 @ 6:30/mi, 29 @ 6:34/mi`. A single odd lap inside a run of the other kind (a GPS lap at 437m in a set of 400s) takes on its neighbours' style.
 - Warm-up, cool-down and recovery laps are left out (many athletes record warm-up/cool-down as separate activities).
 - **Title toggle (off by default):** best-effort titles like `3(4x400)`, `2x200, 1x800`, `20min tempo`, `6x30s`. Only replaces Strava's default titles ("Morning Run") or a title we wrote earlier — never one you typed.
 - Your own description text is preserved. The line has no label, so it's recognised on re-runs by its shape (only times, optional `@ pace/mi`, and commas; lines in the older `400m 1:12 | …` format are recognised too) and replaced in place.
