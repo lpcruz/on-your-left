@@ -127,6 +127,10 @@ describe('invite code', () => {
     expect(pass).toMatch(/^pahina_pass=/);
     expect(where(await callback(state, pass))).toContain('/profile?auth=success');
   });
+  it('accepts the code in any letter case', async () => {
+    const { res } = await start('?invite=SESAME');
+    expect(where(res)).toContain('strava.com/oauth/authorize');
+  });
   it('the pass is signed: a forged cookie does not work', async () => {
     const { res } = await start('', 'pahina_pass=1');
     expect(where(res)).toBe('https://app.example.com?auth=invite');
@@ -144,6 +148,7 @@ describe('invite code', () => {
   });
   it('compares codes safely', () => {
     expect(inviteMatches('sesame')).toBe(true);
+    expect(inviteMatches('SeSaMe')).toBe(true); // case doesn't matter
     expect(inviteMatches('sesamf')).toBe(false);
     expect(inviteMatches('')).toBe(false);
     expect(inviteMatches(undefined)).toBe(false);

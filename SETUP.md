@@ -62,7 +62,7 @@ failed attempts (counts, a 7-day-over-7-day change, and 30-day bars). Counts and
 new apps): the home page swaps the Connect button for "seats are taken", and a newcomer who still gets as far as Strava is turned
 away and their Strava access revoked straight away, so they don't use a seat on Strava's side either. People who already have an
 account can always sign back in. To go invite-only, set `INVITE_CODE` (any secret string) and send approved people
-`https://<your-app>/?invite=<code>`; without it the Connect button is hidden. Change the code to stop old links working. Leave it
+`https://<your-app>/?invite=<code>`; without it the Connect button is hidden. The code ignores letter case. Change it to stop old links working. Leave it
 unset for open sign-up. A browser that used a valid link, or has signed in before, is remembered, so returning users don't need
 the link again (on a new device they do).
 

@@ -19,11 +19,13 @@ export function seatCap(): number {
 
 export const inviteCode = (): string | null => process.env.INVITE_CODE?.trim() || null;
 
-/** Constant-time check of an invite code from a link against the configured one. */
+/** Constant-time check of an invite code from a link against the configured one (ignoring letter case). */
 export function inviteMatches(provided: unknown): boolean {
-  const code = inviteCode();
-  if (!code || typeof provided !== 'string' || provided.length !== code.length) return false;
-  return timingSafeEqual(Buffer.from(provided), Buffer.from(code));
+  const code = inviteCode()?.toLowerCase();
+  if (!code || typeof provided !== 'string') return false;
+  const given = provided.toLowerCase();
+  if (given.length !== code.length) return false;
+  return timingSafeEqual(Buffer.from(given), Buffer.from(code));
 }
 
 /** A signed, long-lived "this browser was invited / has signed in before" marker (not the code itself). */
