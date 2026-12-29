@@ -22,6 +22,9 @@ A run counts as a workout when Strava's workout type is **Workout**, or the titl
 Strava webhook → `POST /webhook/strava` → fetch activity + laps → `lib/splits.js` formats → `PUT` the description.
 We handle both `create` and `update` events, since the type is usually set after upload. A dashboard (`/profile`) has an on/off switch, a "scan last 14 days" button, and history.
 
+## Privacy
+Strava tokens are stored encrypted. Users can disconnect and delete all their data from the profile page, which also revokes the app's access on Strava.
+
 ## Limitations
 - Strava's API reports lap times in **whole seconds** — no tenths.
 - Splits are only as good as the laps on the activity (manual lap presses or a structured workout on the watch).

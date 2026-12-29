@@ -29,10 +29,18 @@ npm run strava:subscribe -- create https://YOUR-APP.herokuapp.com/webhook/strava
 npm run strava:subscribe -- list
 ```
 Heroku config vars: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `STRAVA_CLIENT_ID`, `STRAVA_CLIENT_SECRET`,
-`STRAVA_WEBHOOK_VERIFY_TOKEN`, `JWT_SECRET`, `API_BASE` and `FRONTEND_URL` (both the app's public URL), `NODE_ENV=production`.
+`STRAVA_WEBHOOK_VERIFY_TOKEN`, `JWT_SECRET` (required in production — the server refuses to start without it), `TOKEN_ENCRYPTION_KEY`, `API_BASE` and `FRONTEND_URL` (both the app's public URL), `NODE_ENV=production`.
 
 Strava only delivers webhook events for athletes who've authorized your app, and new apps are limited to a single
 athlete until Strava approves a higher limit — fine for personal use.
+
+## Privacy and data
+- Strava access/refresh tokens are encrypted at rest (AES-256-GCM) when `TOKEN_ENCRYPTION_KEY` is set. Generate it with
+  `openssl rand -base64 32` and keep a copy somewhere safe — if it's lost, users simply have to sign in again.
+- Rows written before encryption existed still work; they're encrypted the next time the token refreshes, when the user
+  signs in again, or all at once with `npm run db:encrypt-tokens` (needs the Supabase vars and the key).
+- **Disconnect & delete my data** (profile page / avatar menu) revokes the app's access on Strava and deletes the user and
+  their history. **Sign out** only ends the session.
 
 ## API
 | Method | Endpoint | |

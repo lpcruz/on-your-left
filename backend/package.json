@@ -10,7 +10,8 @@
     "db:setup": "node src/db/setup.js",
     "test": "vitest run",
     "test:watch": "vitest",
-    "strava:subscribe": "node src/strava/subscribe.js"
+    "strava:subscribe": "node src/strava/subscribe.js",
+    "db:encrypt-tokens": "node src/db/encrypt-tokens.js"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.104.1",

@@ -19,8 +19,15 @@ export function AuthProvider({ children }) {
     setUser(null);
   }
 
+  /** Revoke Strava access and delete our copy of the user's data. Returns true on success. */
+  async function disconnect() {
+    const res = await fetch(`${API}/auth/disconnect`, { method: 'POST', credentials: 'include' });
+    if (res.ok) setUser(null);
+    return res.ok;
+  }
+
   return (
-    <AuthContext.Provider value={{ user, setUser, logout, loading: user === undefined }}>
+    <AuthContext.Provider value={{ user, setUser, logout, disconnect, loading: user === undefined }}>
       {children}
     </AuthContext.Provider>
   );
