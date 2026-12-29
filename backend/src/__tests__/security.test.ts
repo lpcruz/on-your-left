@@ -72,9 +72,20 @@ describe('OAuth state (login CSRF)', () => {
     expect(a.rawCookie).toMatch(/HttpOnly/i);
   });
 
+  it.each([['read'], ['read,activity:write'], ['read,activity:read_all'], ['']])(
+    'rejects a partial grant (scope=%s) before exchanging the code or creating a user',
+    async (scope) => {
+      const { state, cookie } = await startLogin();
+      const res = await realFetch(`${base}/auth/strava/callback?code=abc&scope=${scope}&state=${state}`, { ...manual, headers: { cookie } });
+      expect(res.headers.get('location')).toBe('https://app.example.com?auth=scope');
+      expect(stravaCalls).toBe(0);
+      expect(upserts).toHaveLength(0);
+    },
+  );
+
   it('accepts the callback when state matches the cookie', async () => {
     const { state, cookie } = await startLogin();
-    const res = await realFetch(`${base}/auth/strava/callback?code=abc&state=${state}`, { ...manual, headers: { cookie } });
+    const res = await realFetch(`${base}/auth/strava/callback?code=abc&scope=read,activity:read_all,activity:write&state=${state}`, { ...manual, headers: { cookie } });
     expect(res.headers.get('location')).toContain('/profile?auth=success');
     expect(stravaCalls).toBe(1);
   });
@@ -102,7 +113,7 @@ describe('OAuth state (login CSRF)', () => {
 
   it('stores tokens only after a valid state (and never the plaintext once a key is set)', async () => {
     const { state, cookie } = await startLogin();
-    await realFetch(`${base}/auth/strava/callback?code=abc&state=${state}`, { ...manual, headers: { cookie } });
+    await realFetch(`${base}/auth/strava/callback?code=abc&scope=read,activity:read_all,activity:write&state=${state}`, { ...manual, headers: { cookie } });
     expect(upserts).toHaveLength(1);
   });
 });
