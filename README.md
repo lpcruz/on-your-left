@@ -5,16 +5,17 @@ Exact workout splits, written to your Strava description automatically — so yo
 Label a run **Workout** on Strava and Project Pahina adds one line of splits to the activity description (and, optionally, a title):
 
 ```
-400m 1:12, 1:11, 1:13, 1:12, 1:10, 1:09, 1:11, 1:10
+1:12, 1:11, 1:13, 1:12, 1:10, 1:09, 1:11, 1:10
 20:00 @ 6:35/mi
-3:00 @ 5:40/mi, 2:00 @ 5:25/mi, 1:00 @ 5:05/mi
+30 @ 5:10/mi, 29 @ 5:12/mi, 31 @ 5:08/mi, 30 @ 5:11/mi
 ```
 
-- **Distance reps** (200m, 400m, 800m, 1k, mile…) show the lap times, grouped by distance; a ladder reads `400m 1:10 | 800m 2:30, 2:28`.
-- **Everything else** — tempo for time, hill sprints, fartlek — shows each lap as time @ average mile pace.
+- The time of each work lap, in order, comma-separated. Under a minute it's bare seconds (`36`); otherwise `m:ss`.
+- **Track workouts** (most laps are a standard rep distance — 200m, 400m, 800m, 1k, mile…) show **times only**. Turn on the title toggle if you want the shape (`8x400`) in the title.
+- **Pace workouts** — tempo for time, hill sprints, fartlek (mostly non-standard distances) — add **`@ average mile pace`** to every lap, since pace is the point. The call is made per workout, not per lap.
 - Warm-up, cool-down and recovery laps are left out (many athletes record warm-up/cool-down as separate activities).
 - **Title toggle (off by default):** best-effort titles like `3(4x400)`, `2x200, 1x800`, `20min tempo`, `6x30s`. Only replaces Strava's default titles ("Morning Run") or a title we wrote earlier — never one you typed.
-- Your own description text is preserved. The line has no label, so it's recognised on re-runs by its shape (only times, `@ pace/mi`, commas and `|`) and replaced in place.
+- Your own description text is preserved. The line has no label, so it's recognised on re-runs by its shape (only times, optional `@ pace/mi`, and commas; lines in the older `400m 1:12 | …` format are recognised too) and replaced in place.
 
 A run counts as a workout when Strava's workout type is **Workout**, or the title contains "workout".
 

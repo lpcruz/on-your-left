@@ -48,7 +48,7 @@ describe('processActivity', () => {
     const r = await processActivity(user, 99);
     expect(r.status).toBe('updated');
     expect(puts).toHaveLength(1);
-    expect(puts[0].description.startsWith('felt good\n\n400m ')).toBe(true);
+    expect(puts[0].description.startsWith('felt good\n\n1:')).toBe(true);
   });
 
   it('skips on the echo webhook our own write triggers (no loop)', async () => {
@@ -72,7 +72,7 @@ describe('processActivity', () => {
   it('dry run returns text and writes nothing', async () => {
     const r = await processActivity(user, 99, { dryRun: true });
     expect(r.status).toBe('preview');
-    expect(r.text).toBe('400m 1:12, 1:11');
+    expect(r.text).toBe('1:12, 1:11');
     expect(r.titleApplies).toBe(false); // toggle off
     expect(puts).toHaveLength(0);
   });
@@ -96,7 +96,7 @@ describe('processActivity', () => {
       expect(r.status).toBe('updated');
       expect(puts).toHaveLength(1);
       expect(puts[0].name).toBe('2x400');
-      expect(puts[0].description).toContain('400m 1:12, 1:11');
+      expect(puts[0].description).toContain('1:12, 1:11');
     });
 
     it('never overwrites a title the athlete typed', async () => {
