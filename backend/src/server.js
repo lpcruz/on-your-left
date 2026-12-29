@@ -10,12 +10,27 @@ import cookieParser from 'cookie-parser';
 import apiRouter from './routes/api.js';
 import authRouter from './routes/auth.js';
 import webhookRouter from './routes/webhook.js';
+import { assertEncryptionConfig } from './lib/crypto.js';
 
 const app = express();
 const PORT = process.env.PORT || 3001;
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const DIST = join(__dirname, '../..', 'frontend/dist');
 const isProd = process.env.NODE_ENV === 'production';
+
+// Fail closed: without a real secret anyone could forge a session cookie.
+if (isProd && !process.env.JWT_SECRET) {
+  console.error('❌ JWT_SECRET must be set in production');
+  process.exit(1);
+}
+try {
+  if (!assertEncryptionConfig() && isProd) {
+    console.warn('⚠️  TOKEN_ENCRYPTION_KEY is not set — Strava tokens are being stored UNENCRYPTED');
+  }
+} catch (err) {
+  console.error('❌', err.message);
+  process.exit(1);
+}
 
 app.use(helmet({
   contentSecurityPolicy: false, // Vite-built SPA served from the same origin

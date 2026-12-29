@@ -13,6 +13,9 @@
 import { Router } from 'express';
 import jwt from 'jsonwebtoken';
 import supabase from '../db/client.js';
+import requireUser from '../middleware/requireUser.js';
+import { encryptSecret } from '../lib/crypto.js';
+import { disconnectUser } from '../strava/disconnect.js';
 
 const router = Router();
 
@@ -90,8 +93,8 @@ router.get('/strava/callback', async (req, res) => {
           city:             athlete.city,
           state:            athlete.state,
           country:          athlete.country,
-          access_token:     tokenData.access_token,
-          refresh_token:    tokenData.refresh_token,
+          access_token:     encryptSecret(tokenData.access_token),
+          refresh_token:    encryptSecret(tokenData.refresh_token),
           token_expires_at: tokenData.expires_at,
           scope:            scope ?? SCOPE,
           last_login_at:    new Date().toISOString(),
@@ -147,6 +150,19 @@ router.get('/me', async (req, res) => {
 router.post('/logout', (req, res) => {
   res.clearCookie('pahina_session', { ...COOKIE_OPTS, maxAge: 0 });
   res.json({ ok: true });
+});
+
+// ── POST /auth/disconnect ─────────────────────────────────────────────────────
+// Revoke our access on Strava, delete the user and their history, end the session.
+router.post('/disconnect', requireUser, async (req, res) => {
+  try {
+    const { revoked } = await disconnectUser(req.user);
+    res.clearCookie('pahina_session', { ...COOKIE_OPTS, maxAge: 0 });
+    res.json({ ok: true, revoked });
+  } catch (err) {
+    console.error('Disconnect failed:', err.message);
+    res.status(500).json({ error: 'Could not delete your data. Try again.' });
+  }
 });
 
 // ── PATCH /auth/preferences ───────────────────────────────────────────────────

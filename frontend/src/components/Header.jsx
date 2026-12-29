@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useThemeContext } from '../App.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
+import { DISCONNECT_CONFIRM } from '../lib/disconnect.js';
 
 function SunIcon() {
   return (
@@ -21,7 +22,7 @@ function MoonIcon() {
   );
 }
 
-function UserMenu({ user, logout }) {
+function UserMenu({ user, logout, disconnect }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
   const navigate = useNavigate();
@@ -70,9 +71,15 @@ function UserMenu({ user, logout }) {
           </button>
           <button
             onClick={() => { setOpen(false); logout(); }}
+            className="w-full text-left px-4 py-3 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
+          >
+            Sign out
+          </button>
+          <button
+            onClick={() => { setOpen(false); if (window.confirm(DISCONNECT_CONFIRM)) disconnect(); }}
             className="w-full text-left px-4 py-3 text-sm text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors"
           >
-            Disconnect Strava
+            Disconnect &amp; delete data
           </button>
         </div>
       )}
@@ -83,7 +90,7 @@ function UserMenu({ user, logout }) {
 export default function Header({ title, showBack = false }) {
   const navigate = useNavigate();
   const { isDark, toggle } = useThemeContext();
-  const { user, logout } = useAuth();
+  const { user, logout, disconnect } = useAuth();
 
   return (
     <header className="sticky top-0 z-40 bg-white/80 dark:bg-gray-950/80 backdrop-blur-md border-b border-gray-200 dark:border-gray-800 safe-top">
@@ -127,7 +134,7 @@ export default function Header({ title, showBack = false }) {
             {isDark ? <SunIcon /> : <MoonIcon />}
           </button>
 
-          {user && <UserMenu user={user} logout={logout} />}
+          {user && <UserMenu user={user} logout={logout} disconnect={disconnect} />}
         </div>
       </div>
     </header>

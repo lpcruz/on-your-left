@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import Header from '../components/Header.jsx';
+import { DISCONNECT_CONFIRM } from '../lib/disconnect.js';
 
 const API = import.meta.env.VITE_API_BASE ?? '';
 
@@ -200,7 +201,8 @@ function PreviewSection() {
 }
 
 export default function ProfilePage() {
-  const { user, setUser, loading, logout } = useAuth();
+  const { user, setUser, loading, logout, disconnect } = useAuth();
+  const [disconnectError, setDisconnectError] = useState(null);
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const justConnected = params.get('auth') === 'success';
@@ -331,12 +333,27 @@ export default function ProfilePage() {
           )}
         </div>
 
-        <button
-          onClick={async () => { await logout(); navigate('/'); }}
-          className="w-full text-center text-sm text-red-500 hover:text-red-600 py-2 transition-colors"
-        >
-          Disconnect Strava
-        </button>
+        <div className="space-y-1 text-center">
+          <button
+            onClick={async () => { await logout(); navigate('/'); }}
+            className="w-full text-sm text-gray-500 hover:text-gray-700 dark:hover:text-gray-300 py-2 transition-colors"
+          >
+            Sign out
+          </button>
+          <button
+            onClick={async () => {
+              if (!window.confirm(DISCONNECT_CONFIRM)) return;
+              setDisconnectError(null);
+              if (await disconnect()) navigate('/');
+              else setDisconnectError('Could not delete your data. Try again.');
+            }}
+            className="w-full text-sm text-red-500 hover:text-red-600 py-2 transition-colors"
+          >
+            Disconnect Strava &amp; delete my data
+          </button>
+          {disconnectError && <p className="text-xs text-red-500">{disconnectError}</p>}
+        </div>
+
       </div>
     </div>
   );

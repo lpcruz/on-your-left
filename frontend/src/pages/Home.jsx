@@ -52,6 +52,11 @@ export default function Home() {
             </div>
           ))}
         </section>
+
+        <p className="text-xs text-gray-500 leading-relaxed">
+          Project Pahina only reads your activities to write splits (and, if you choose, titles) back to Strava.
+          Your Strava tokens are stored encrypted, and you can disconnect and delete everything from your profile at any time.
+        </p>
       </main>
     </div>
   );
