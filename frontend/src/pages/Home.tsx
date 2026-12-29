@@ -125,6 +125,11 @@ export default function Home() {
           <p className="text-[11px] text-gray-400">An illustration with made-up data, not a real activity.</p>
         </section>
 
+        <p className="text-xs text-gray-500 leading-relaxed">
+          Project Pahina only reads your activities to write splits (and, if you choose, titles) back to Strava.
+          Your Strava tokens are stored encrypted, and you can disconnect and delete everything from your profile at any time.
+        </p>
+
         <p className="text-xs text-gray-500">
           Something wrong, or an idea?{' '}
           <button type="button" onClick={() => setReporting(true)} className="underline hover:text-gray-700 dark:hover:text-gray-300">
