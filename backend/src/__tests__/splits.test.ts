@@ -323,6 +323,27 @@ describe('GPS-sloppy distances: 2x200, 1x800, 4x300', () => {
   });
 });
 
+describe('fartlek: timed efforts that land near standard distances', () => {
+  const jog = lap(110, 70);
+  const pyramid = [lap(418, 91), jog, lap(482, 105), jog, lap(542, 120), jog, lap(541, 120), jog, lap(481, 105), jog, lap(424, 91)];
+  it('every effort shows pace (none are treated as 400m / 500m reps)', () => {
+    const text = buildSplitsBlock([lap(1600, 540), lap(MI * 3.308, 1201), jog, ...pyramid, lap(MI, 600)])!;
+    const parts = text.split(', ');
+    expect(parts).toHaveLength(7);
+    expect(parts.every((x) => x.includes(' @ '))).toBe(true);
+    expect(parts[0]).toMatch(/^20:01 @ 6:03\/mi/);
+  });
+  it('classifyLaps clears the distance on the whole run', () => {
+    const work = classifyLaps(pyramid).filter((l) => l.role === 'work');
+    expect(work).toHaveLength(6);
+    expect(work.every((l) => l.std === null)).toBe(true);
+  });
+  it('same-time reps (4x300 in 60s) stay distance reps: one distinct time is not a fartlek', () => {
+    const text = buildSplitsBlock([lap(310, 60), jog, lap(309, 60), jog, lap(311, 61), jog, lap(310, 60)])!;
+    expect(text).toBe('1:00, 1:00, 1:01, 1:00');
+  });
+});
+
 describe('mergeIntoDescription', () => {
   const line = '1:12, 1:11';
   it('appends after existing text', () => {

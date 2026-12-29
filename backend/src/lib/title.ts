@@ -59,7 +59,7 @@ function tempoLabel(lap: Lap): string {
 }
 
 /** Consecutive same-key laps → "4x400", "1x800", "6x30s", "20min tempo". */
-function describeGroups(entries: Entry[]): string[] {
+function groupLabels(entries: Entry[]): string[] {
   const groups: { key: string; laps: Entry[] }[] = [];
   for (const e of entries) {
     const prev = groups[groups.length - 1];
@@ -71,6 +71,41 @@ function describeGroups(entries: Entry[]): string[] {
     if (g.laps.length === 1 && !first.std && first.seconds >= TEMPO_MIN_SECONDS) return tempoLabel(first);
     return `${g.laps.length}x${first.label}`;
   });
+}
+
+/**
+ * A run of 4+ consecutive timed efforts (no standard distance, not a tempo) with more than one
+ * distinct duration is a fartlek, not a pile of unrelated reps: name it by its durations in order,
+ * "fartlek 1:30-1:45-2x2min-1:45-1:30".
+ */
+function fartlekLabel(run: Entry[]): string {
+  const parts: string[] = [];
+  for (let i = 0; i < run.length; ) {
+    let j = i;
+    while (j + 1 < run.length && run[j + 1]!.key === run[i]!.key) j++;
+    parts.push(`${j > i ? `${j - i + 1}x` : ''}${run[i]!.label}`);
+    i = j + 1;
+  }
+  return `fartlek ${parts.join('-')}`;
+}
+
+const isTimedEffort = (e: Entry) => !e.std && e.seconds < TEMPO_MIN_SECONDS;
+
+function describeGroups(entries: Entry[]): string[] {
+  const out: string[] = [];
+  let plain: Entry[] = [];
+  const flush = () => { if (plain.length) out.push(...groupLabels(plain)); plain = []; };
+  for (let i = 0; i < entries.length; ) {
+    if (!isTimedEffort(entries[i]!)) { plain.push(entries[i]!); i++; continue; }
+    let j = i;
+    while (j < entries.length && isTimedEffort(entries[j]!)) j++;
+    const run = entries.slice(i, j);
+    if (run.length >= 4 && new Set(run.map((e) => e.key)).size >= 2) { flush(); out.push(fartlekLabel(run)); }
+    else plain.push(...run);
+    i = j;
+  }
+  flush();
+  return out;
 }
 
 /** Back-to-back equal-distance laps, each about as fast or faster than the last → "7mi cutdown". */

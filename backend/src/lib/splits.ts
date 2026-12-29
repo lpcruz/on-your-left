@@ -242,6 +242,7 @@ export function classifyLaps(rawLaps: StravaLap[]): Lap[] {
     l.role = i < first ? 'warmup' : i > last ? 'cooldown' : 'rest';
   });
   markTimedReps(laps);
+  markTimedStructure(laps);
   adoptNeighbourDistance(laps);
   return laps;
 }
@@ -275,6 +276,43 @@ function markTimedReps(laps: Lap[]): void {
       if (common < run.length / 2) for (const l of run) l.std = null;
     }
     start = end;
+  }
+}
+
+/** Nearest multiple of `grid` seconds, and whether `seconds` is within `tolerance` of it. */
+function roundTime(seconds: number, grid = 15, tolerance = 2): { value: number; round: boolean } {
+  const value = Math.round(seconds / grid) * grid;
+  return { value, round: value > 0 && Math.abs(seconds - value) <= tolerance };
+}
+
+/**
+ * Fartlek: a run of 4+ short efforts whose TIMES are the plan (1:30, 1:45, 2:00, 2:00, 1:45, 1:30 —
+ * all within a couple of seconds of a round 15s mark, and more than one distinct duration) while
+ * the distances are just what that pace happened to cover. Some of them will still land near a
+ * standard distance by coincidence (an 1:31 effort covers ~420m, "400m"), which would wrongly turn
+ * the title into "1x400, 1x500, ..." and show pace on only some laps. So for such a run, none are
+ * distance reps — clear their `std`.
+ *
+ * Not applied when the distances are accurate (nearly every lap within 2% of a standard distance):
+ * that is a track ladder that merely has tidy times.
+ */
+function markTimedStructure(laps: Lap[]): void {
+  const work = laps.filter((l) => l.role === 'work');
+  let start = 0;
+  while (start < work.length) {
+    let end = start;
+    while (end < work.length && work[end]!.seconds < TEMPO_MIN_SECONDS) end++;
+    if (end === start) { start++; continue; }
+    const run = work.slice(start, end);
+    start = end;
+    if (run.length < 4) continue;
+
+    const times = run.map((l) => roundTime(l.seconds));
+    const roundShare = times.filter((t) => t.round).length / run.length;
+    const distinct = new Set(times.map((t) => t.value)).size;
+    const tight = run.filter((l) => l.std && Math.abs(l.meters - l.std.m) / l.std.m <= 0.02).length / run.length;
+    const anyStd = run.some((l) => l.std);
+    if (anyStd && roundShare >= 0.8 && distinct >= 2 && tight < 0.75) for (const l of run) l.std = null;
   }
 }
 
