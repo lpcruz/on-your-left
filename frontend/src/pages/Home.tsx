@@ -10,12 +10,6 @@ const API = import.meta.env.VITE_API_BASE ?? '';
 const REQUEST_ACCESS_URL =
   'https://docs.google.com/forms/d/e/1FAIpQLSf7uwP5tsTU6CDQy4MjgbtHCx3zg7wpZHSZOqqenm8ZZ1qnaw/viewform';
 
-const SAMPLES = [
-  { label: '8 × 400m intervals — titled 8x400', text: '72, 71, 73, 72, 70, 69, 71, 70' },
-  { label: 'Tempo for time — titled 20min tempo', text: '20:00 @ 6:35/mi' },
-  { label: 'Hill sprints — titled 6x30s', text: '30 @ 5:10/mi, 29 @ 5:12/mi, 31 @ 5:08/mi' },
-];
-
 export default function Home() {
   const { user, loading } = useAuth();
   const [params] = useSearchParams();
@@ -129,15 +123,6 @@ export default function Home() {
             </div>
           </div>
           <p className="text-[11px] text-gray-400">An illustration with made-up data, not a real activity.</p>
-        </section>
-
-        <section className="space-y-3">
-          {SAMPLES.map((x) => (
-            <div key={x.label}>
-              <h3 className="text-xs font-semibold uppercase tracking-wide text-gray-500 mb-1">{x.label}</h3>
-              <p className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-2xl px-4 py-3 text-sm text-gray-800 dark:text-gray-200">{x.text}</p>
-            </div>
-          ))}
         </section>
 
         <p className="text-xs text-gray-500 leading-relaxed">
