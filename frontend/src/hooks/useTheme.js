@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 
-const STORAGE_KEY = 'oyl-theme';
+const STORAGE_KEY = 'pahina-theme';
 
 function getInitialTheme() {
   const stored = localStorage.getItem(STORAGE_KEY);

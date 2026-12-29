@@ -5,7 +5,7 @@ const JWT_SECRET = process.env.JWT_SECRET ?? 'dev-jwt-secret-change-in-prod';
 
 /** Loads the signed-in user (incl. Strava tokens) onto req.user, or 401s. */
 export default async function requireUser(req, res, next) {
-  const token = req.cookies?.oyl_session;
+  const token = req.cookies?.pahina_session;
   if (!token) return res.status(401).json({ error: 'Not authenticated' });
 
   try {

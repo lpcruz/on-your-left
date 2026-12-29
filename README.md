@@ -1,8 +1,8 @@
-# On Your Left
+# Project Pahina
 Exact workout splits, written to your Strava description automatically — so your coach never has to ask.
 
 ## What is this?
-Label a run **Workout** on Strava and On Your Left adds one line of splits to the activity description (and, optionally, a title):
+Label a run **Workout** on Strava and Project Pahina adds one line of splits to the activity description (and, optionally, a title):
 
 ```
 400m 1:12, 1:11, 1:13, 1:12, 1:10, 1:09, 1:11, 1:10

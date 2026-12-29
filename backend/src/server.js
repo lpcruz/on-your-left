@@ -49,7 +49,7 @@ if (isProd && existsSync(DIST)) {
 const server = createServer(app);
 
 server.listen(PORT, '0.0.0.0', () => {
-  console.log(`🏃 on-your-left API running on port ${PORT}`);
+  console.log(`🏃 project-pahina API running on port ${PORT}`);
 });
 
 server.on('error', (err) => {
