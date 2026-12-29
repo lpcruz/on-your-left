@@ -40,4 +40,4 @@ React + Vite, Node/Express, PostgreSQL (Supabase), Strava API — deployed on He
 See [SETUP.md](SETUP.md) to run it.
 
 ## Tuning
-`npm run strava:laps -- <activity_id>` (in `backend/`) prints an activity's laps as the app sees them — pace, climb, grade, GAP, work/recovery classification — and the exact line and title it would write, without changing anything.
+`npm run strava:laps -- <activity_id>` (in `backend/`) prints an activity's laps as the app sees them — pace, climb, grade, GAP, work/recovery classification, and, for reps hit a bit early or late, a time calibrated from the GPS distance stream — and the exact line and title it would write, without changing anything.

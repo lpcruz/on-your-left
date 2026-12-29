@@ -3,7 +3,7 @@
  */
 import supabase from '../db/client.ts';
 import { decryptSecret, encryptSecret } from '../lib/crypto.ts';
-import type { StravaActivity, TokenUser } from '../types.ts';
+import type { Streams, StravaActivity, TokenUser } from '../types.ts';
 
 const API = 'https://www.strava.com/api/v3';
 
@@ -105,6 +105,15 @@ export async function listActivitiesSince(token: string, after: number): Promise
     if (batch.length < PAGE_SIZE) break;
   }
   return all.sort((a, b) => Date.parse(b.start_date ?? '') - Date.parse(a.start_date ?? ''));
+}
+
+/** Time and cumulative-distance streams, one sample per second (null if the activity has none, e.g. manual entries). */
+export async function getActivityStreams(token: string, id: number | string): Promise<Streams | null> {
+  const data = await stravaFetch<{ time?: { data: number[] }; distance?: { data: number[] } }>(
+    token,
+    `${activityPath(id)}/streams?keys=time,distance&key_by_type=true`
+  );
+  return data.time && data.distance ? { time: data.time.data, distance: data.distance.data } : null;
 }
 
 /** PUT any of { description, name } to an activity. */

@@ -6,6 +6,15 @@ export interface StravaLap {
   moving_time?: number;
   /** Metres climbed during the lap (gain only; Strava doesn't give net change per lap). */
   total_elevation_gain?: number;
+  /** Indices into the activity's time/distance streams where the lap starts and ends. */
+  start_index?: number;
+  end_index?: number;
+}
+
+/** Second-by-second activity streams (cumulative distance in metres, elapsed time in seconds). */
+export interface Streams {
+  time: number[];
+  distance: number[];
 }
 
 /** The subset of Strava's DetailedActivity / SummaryActivity that we read. */
