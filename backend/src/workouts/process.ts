@@ -9,12 +9,13 @@
  * Titles are only replaced when they're Strava defaults ("Morning Run") or
  * were written by us — a title you typed yourself is never overwritten.
  */
-import supabase from '../db/client.js';
-import { buildSplitsBlock, isWorkoutRun, mergeIntoDescription } from '../lib/splits.js';
-import { buildWorkoutTitle, isGenericTitle } from '../lib/title.js';
-import { getActivity, getUserAccessToken, updateActivity } from '../strava/client.js';
+import supabase from '../db/client.ts';
+import { buildSplitsBlock, isWorkoutRun, mergeIntoDescription } from '../lib/splits.ts';
+import { buildWorkoutTitle, isGenericTitle } from '../lib/title.ts';
+import { getActivity, getUserAccessToken, updateActivity } from '../strava/client.ts';
+import type { ProcessResult, StravaActivity, TokenUser } from '../types.ts';
 
-async function record(user, activity, fields) {
+async function record(user: TokenUser, activity: StravaActivity, fields: Record<string, unknown>) {
   const { error } = await supabase.from('workout_updates').upsert(
     {
       user_id: user.id,
@@ -29,25 +30,27 @@ async function record(user, activity, fields) {
   if (error) console.warn(`workout_updates upsert failed for ${activity.id}:`, error.message);
 }
 
-async function titleWrittenByUs(activityId) {
+async function titleWrittenByUs(activityId: number): Promise<string | null> {
   const { data } = await supabase
     .from('workout_updates')
     .select('title_written')
     .eq('strava_activity_id', activityId)
-    .maybeSingle();
+    .maybeSingle<{ title_written: string | null }>();
   return data?.title_written ?? null;
 }
 
 /**
- * @param {object} user  users row (id, tokens, auto_title)
- * @param {number|string} activityId
- * @param {object} [opts]
- * @param {boolean} [opts.dryRun]            build text/title but don't touch Strava or the DB
- * @param {boolean} [opts.writeDescription]  false → leave the description alone (title only)
- * @returns {Promise<{status: string, text?: string, title?: string|null, currentTitle?: string, titleApplies?: boolean}>}
- *   status: updated | unchanged | preview | skipped-not-workout | skipped-no-laps
+ * Options:
+ *  - dryRun            build text/title but don't touch Strava or the DB
+ *  - writeDescription  false → leave the description alone (title only)
+ *
+ * status: updated | unchanged | preview | skipped-not-workout | skipped-no-laps
  */
-export async function processActivity(user, activityId, { dryRun = false, writeDescription = true } = {}) {
+export async function processActivity(
+  user: TokenUser,
+  activityId: number | string,
+  { dryRun = false, writeDescription = true }: { dryRun?: boolean; writeDescription?: boolean } = {}
+): Promise<ProcessResult> {
   const token = await getUserAccessToken(user);
   const activity = await getActivity(token, activityId);
 
@@ -59,7 +62,7 @@ export async function processActivity(user, activityId, { dryRun = false, writeD
   const title = buildWorkoutTitle(activity.laps);
 
   // Only replace default Strava titles, or one we wrote earlier — never a title the athlete typed.
-  let newName = null;
+  let newName: string | null = null;
   if (
     user.auto_title && title && title !== activity.name &&
     (isGenericTitle(activity.name) || (await titleWrittenByUs(activity.id)) === activity.name)
@@ -71,7 +74,7 @@ export async function processActivity(user, activityId, { dryRun = false, writeD
     return { status: 'preview', text: block, title, currentTitle: activity.name, titleApplies: !!newName };
   }
 
-  const body = {};
+  const body: { description?: string; name?: string } = {};
 
   if (writeDescription) {
     const description = mergeIntoDescription(activity.description, block);
@@ -85,7 +88,7 @@ export async function processActivity(user, activityId, { dryRun = false, writeD
   await updateActivity(token, activity.id, body);
   await record(user, activity, {
     ...(body.description ? { splits_text: block } : {}),
-    lap_count: activity.laps.length,
+    lap_count: activity.laps?.length ?? 0,
     ...(body.name ? { title_written: body.name } : {}),
   });
   console.log(`✅ Updated activity ${activity.id} (${Object.keys(body).join(' + ')})`);

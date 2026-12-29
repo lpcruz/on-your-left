@@ -11,7 +11,7 @@
  */
 import 'dotenv/config';
 
-const URL = 'https://www.strava.com/api/v3/push_subscriptions';
+const SUBSCRIPTIONS_URL = 'https://www.strava.com/api/v3/push_subscriptions';
 const id = process.env.STRAVA_CLIENT_ID;
 const secret = process.env.STRAVA_CLIENT_SECRET;
 const verify = process.env.STRAVA_WEBHOOK_VERIFY_TOKEN ?? 'oyl-webhook-verify';
@@ -24,7 +24,7 @@ if (!id || !secret) {
 
 const auth = new URLSearchParams({ client_id: id, client_secret: secret });
 
-async function call(url, init) {
+async function call(url: string, init?: RequestInit) {
   const res = await fetch(url, init);
   const text = await res.text();
   console.log(res.status, text || '(empty)');
@@ -32,14 +32,14 @@ async function call(url, init) {
 }
 
 if (cmd === 'create' && arg) {
-  await call(URL, {
+  await call(SUBSCRIPTIONS_URL, {
     method: 'POST',
     body: new URLSearchParams({ client_id: id, client_secret: secret, callback_url: arg, verify_token: verify }),
   });
 } else if (cmd === 'list') {
-  await call(`${URL}?${auth}`);
+  await call(`${SUBSCRIPTIONS_URL}?${auth}`);
 } else if (cmd === 'delete' && arg) {
-  await call(`${URL}/${arg}?${auth}`, { method: 'DELETE' });
+  await call(`${SUBSCRIPTIONS_URL}/${arg}?${auth}`, { method: 'DELETE' });
 } else {
   console.error('Usage: strava:subscribe -- create <callback_url> | list | delete <id>');
   process.exit(1);

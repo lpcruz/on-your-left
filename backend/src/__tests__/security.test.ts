@@ -1,4 +1,6 @@
 import { describe, it, expect, vi, beforeAll, afterAll, beforeEach } from 'vitest';
+import type { Server } from 'http';
+import type { AddressInfo } from 'net';
 import express from 'express';
 import cookieParser from 'cookie-parser';
 import jwt from 'jsonwebtoken';
@@ -8,37 +10,42 @@ process.env.STRAVA_CLIENT_SECRET = 'secret';
 process.env.API_BASE = 'https://app.example.com';
 process.env.FRONTEND_URL = 'https://app.example.com';
 
-const upserts = [];
-vi.mock('../db/client.js', () => ({
+const upserts: unknown[] = [];
+vi.mock('../db/client.ts', () => ({
   default: {
     from: () => ({
-      upsert: (row) => { upserts.push(row); return { select: () => ({ single: async () => ({ data: { id: 1, strava_athlete_id: 9, name: 'A B' }, error: null }) }) }; },
+      upsert: (row: unknown) => { upserts.push(row); return { select: () => ({ single: async () => ({ data: { id: 1, strava_athlete_id: 9, name: 'A B' }, error: null }) }) }; },
       select: () => ({ eq: () => ({ single: async () => ({ data: { id: 1, strava_athlete_id: 9, access_token: 'a', refresh_token: 'r', token_expires_at: 9e9, auto_describe: true, auto_title: false } }) }) }),
     }),
   },
 }));
 
-const { default: authRouter } = await import('../routes/auth.js');
-const { default: apiRouter } = await import('../routes/api.js');
+const { default: authRouter } = await import('../routes/auth.ts');
+const { default: apiRouter } = await import('../routes/api.ts');
 
-let server, base;
+let server: Server, base: string;
 beforeAll(async () => {
   const app = express();
   app.use(express.json());
   app.use(cookieParser());
   app.use('/auth', authRouter);
   app.use('/api', apiRouter);
-  await new Promise((r) => { server = app.listen(0, '127.0.0.1', r); });
-  base = `http://127.0.0.1:${server.address().port}`;
+  await new Promise<void>((r) => { server = app.listen(0, '127.0.0.1', () => r()); });
+  base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 });
 afterAll(() => server.close());
 
+/** Replace global fetch with a stub; tests only fake the parts of Response they read. */
+function mockFetch(impl: (url: string, init?: any) => unknown = () => ({})) {
+  globalThis.fetch = vi.fn(impl) as unknown as typeof fetch;
+}
+
 const realFetch = globalThis.fetch;
-let stravaCalls;
+let stravaCalls: number;
 beforeEach(() => {
   upserts.length = 0;
   stravaCalls = 0;
-  globalThis.fetch = vi.fn(async (url, init) => {
+  mockFetch(async (url, init) => {
     if (new URL(String(url)).hostname === 'www.strava.com') {
       stravaCalls++;
       return { json: async () => ({ access_token: 'a', refresh_token: 'r', expires_at: 1, athlete: { id: 9, firstname: 'A', lastname: 'B' } }) };
@@ -47,11 +54,11 @@ beforeEach(() => {
   });
 });
 
-const manual = { redirect: 'manual' };
+const manual = { redirect: 'manual' } as const;
 async function startLogin() {
   const res = await realFetch(`${base}/auth/strava`, manual);
-  const location = new URL(res.headers.get('location'));
-  const cookie = res.headers.getSetCookie().find((c) => c.startsWith('pahina_oauth_state='));
+  const location = new URL(res.headers.get('location') ?? '');
+  const cookie = res.headers.getSetCookie().find((c) => c.startsWith('pahina_oauth_state=')) ?? '';
   return { state: location.searchParams.get('state'), cookie: cookie.split(';')[0], rawCookie: cookie };
 }
 
@@ -102,7 +109,7 @@ describe('OAuth state (login CSRF)', () => {
 
 describe('activity id validation', () => {
   const session = `pahina_session=${jwt.sign({ userId: 1 }, process.env.JWT_SECRET ?? 'dev-jwt-secret-change-in-prod')}`;
-  const get = (id) => realFetch(`${base}/api/workouts/${id}/preview`, { headers: { cookie: session } });
+  const get = (id: string) => realFetch(`${base}/api/workouts/${id}/preview`, { headers: { cookie: session } });
 
   it.each(['..%2Fathlete', '123abc', '12%2F34', '1e10', '-5', '123456789012345678901'])('rejects %s with 400, before any Strava call', async (id) => {
     const res = await get(id);

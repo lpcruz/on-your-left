@@ -1,7 +1,8 @@
+import type { StravaActivity } from '../types.ts';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-let titleWritten = null;
-vi.mock('../db/client.js', () => ({
+let titleWritten: string | null = null;
+vi.mock('../db/client.ts', () => ({
   default: {
     from: () => ({
       upsert: vi.fn().mockResolvedValue({ error: null }),
@@ -11,8 +12,13 @@ vi.mock('../db/client.js', () => ({
   },
 }));
 
-const { processActivity } = await import('../workouts/process.js');
-const { mergeIntoDescription, buildSplitsBlock } = await import('../lib/splits.js');
+const { processActivity } = await import('../workouts/process.ts');
+const { mergeIntoDescription, buildSplitsBlock } = await import('../lib/splits.ts');
+
+/** Replace global fetch with a stub; tests only fake the parts of Response they read. */
+function mockFetch(impl: (url: string, init?: any) => unknown = () => ({})) {
+  globalThis.fetch = vi.fn(impl) as unknown as typeof fetch;
+}
 
 const MI = 1609.344;
 const laps = [
@@ -23,12 +29,12 @@ const laps = [
 ];
 const user = { id: 1, access_token: 't', refresh_token: 'r', token_expires_at: Date.now() / 1000 + 9999 };
 
-let activity, puts;
+let activity: StravaActivity, puts: any[];
 beforeEach(() => {
   puts = [];
   titleWritten = null;
   activity = { id: 99, type: 'Run', workout_type: 3, name: 'Track', description: 'felt good', laps };
-  global.fetch = vi.fn(async (url, init) => {
+  mockFetch(async (_url, init) => {
     if (init?.method === 'PUT') {
       puts.push(JSON.parse(init.body));
       return { ok: true, json: async () => ({}) };
@@ -46,7 +52,7 @@ describe('processActivity', () => {
   });
 
   it('skips on the echo webhook our own write triggers (no loop)', async () => {
-    activity.description = mergeIntoDescription(activity.description, buildSplitsBlock(laps));
+    activity.description = mergeIntoDescription(activity.description, buildSplitsBlock(laps)!);
     const r = await processActivity(user, 99);
     expect(r.status).toBe('unchanged');
     expect(puts).toHaveLength(0);
@@ -109,7 +115,7 @@ describe('processActivity', () => {
 
     it('does nothing on the echo webhook after we set the title', async () => {
       activity.name = '2x400';
-      activity.description = mergeIntoDescription(activity.description, buildSplitsBlock(laps));
+      activity.description = mergeIntoDescription(activity.description, buildSplitsBlock(laps)!);
       titleWritten = '2x400';
       expect((await processActivity(titled, 99)).status).toBe('unchanged');
       expect(puts).toHaveLength(0);

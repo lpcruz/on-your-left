@@ -18,6 +18,8 @@
  * Note: Strava's API only exposes whole seconds for lap times.
  */
 
+import type { Lap, StdDistance, StravaActivity, StravaLap } from '../types.ts';
+
 export const METERS_PER_MILE = 1609.344;
 
 
@@ -28,7 +30,7 @@ const LEGACY_END = '— auto-posted by On Your Left';
 // Strava's description limit isn't documented; stay comfortably under 2000.
 const MAX_BLOCK_CHARS = 1800;
 
-const STANDARD_DISTANCES = [
+const STANDARD_DISTANCES: StdDistance[] = [
   { m: 100, label: '100m' },
   { m: 150, label: '150m' },
   { m: 200, label: '200m' },
@@ -50,30 +52,30 @@ const STANDARD_DISTANCES = [
 
 // ── Formatting helpers ──────────────────────────────────────────────────────
 
-export function formatDuration(totalSeconds) {
+export function formatDuration(totalSeconds: number): string {
   const s = Math.round(totalSeconds);
   const h = Math.floor(s / 3600);
   const m = Math.floor((s % 3600) / 60);
   const sec = s % 60;
-  const pad = (n) => String(n).padStart(2, '0');
+  const pad = (n: number) => String(n).padStart(2, '0');
   return h > 0 ? `${h}:${pad(m)}:${pad(sec)}` : `${m}:${pad(sec)}`;
 }
 
 /** Seconds → "m:ss" pace per mile, or null when there's no distance. */
-export function formatPace(seconds, meters) {
+export function formatPace(seconds: number, meters: number): string | null {
   if (!meters || meters <= 0 || !seconds) return null;
   return formatDuration(seconds / (meters / METERS_PER_MILE));
 }
 
-export function formatMiles(meters) {
+export function formatMiles(meters: number): string {
   return `${(meters / METERS_PER_MILE).toFixed(2)} mi`;
 }
 
 // ── Classification ──────────────────────────────────────────────────────────
 
 /** Nearest standard rep distance if the lap is within GPS-noise tolerance. */
-export function matchStandardDistance(meters) {
-  let best = null;
+export function matchStandardDistance(meters: number): StdDistance | null {
+  let best: StdDistance | null = null;
   let bestErr = Infinity;
   for (const d of STANDARD_DISTANCES) {
     const err = Math.abs(meters - d.m);
@@ -87,29 +89,29 @@ export function matchStandardDistance(meters) {
 }
 
 /** Standard rep distance for a lap, unless it looks like a timed tempo that merely lands near a long distance. */
-function standardFor(meters, seconds) {
+function standardFor(meters: number, seconds: number): StdDistance | null {
   const std = matchStandardDistance(meters);
   return std && std.m >= 3000 && isTimeBasedLap(seconds) ? null : std;
 }
 
-function isTimeBasedLap(seconds) {
+function isTimeBasedLap(seconds: number): boolean {
   return seconds >= 480 && seconds % 60 === 0;
 }
 
-function median(nums) {
+function median(nums: number[]): number {
   const s = [...nums].sort((a, b) => a - b);
   const mid = Math.floor(s.length / 2);
-  return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
+  return s.length % 2 ? s[mid]! : (s[mid - 1]! + s[mid]!) / 2;
 }
 
 /** Equal-distance laps (last may be a remainder) with no big jump between neighbours. */
-function isSmoothProgression(laps) {
+function isSmoothProgression(laps: Lap[]): boolean {
   const body = laps.filter((l, i) => i < laps.length - 1 || l.meters >= 0.1 * METERS_PER_MILE);
   if (body.length < 3) return false;
   const dists = body.slice(0, -1).map((l) => l.meters);
   const typical = median(dists);
   if (dists.some((d) => Math.abs(d - typical) > typical * 0.05)) return false;
-  return body.every((l, i) => i === 0 || Math.max(l.paceSecs, body[i - 1].paceSecs) / Math.min(l.paceSecs, body[i - 1].paceSecs) <= 1.12);
+  return body.every((l, i) => i === 0 || Math.max(l.paceSecs, body[i - 1]!.paceSecs) / Math.min(l.paceSecs, body[i - 1]!.paceSecs) <= 1.12);
 }
 
 /**
@@ -117,20 +119,21 @@ function isSmoothProgression(laps) {
  * Laps >20% slower than the typical "work" pace are treated as non-work:
  * a leading run is warm-up, a trailing run is cool-down, the rest are recoveries.
  */
-export function classifyLaps(rawLaps) {
-  const laps = rawLaps
+export function classifyLaps(rawLaps: StravaLap[]): Lap[] {
+  const laps: Lap[] = rawLaps
     .filter((l) => (l.distance ?? 0) > 0 && (l.elapsed_time ?? 0) > 0)
-    .map((l) => {
-      const seconds = l.elapsed_time;
-      const paceSecs = (l.moving_time || l.elapsed_time) / (l.distance / METERS_PER_MILE);
+    .map((l): Lap => {
+      const seconds = l.elapsed_time!;
+      const distance = l.distance!;
+      const paceSecs = (l.moving_time || seconds) / (distance / METERS_PER_MILE);
       return {
         seconds,
-        meters: l.distance,
+        meters: distance,
         paceSecs,
-        paceSeconds: l.moving_time || l.elapsed_time,
+        paceSeconds: l.moving_time || seconds,
         // A whole-minute lap of 8+ min near a long distance (3k+) is a timed tempo
         // ("20 min tempo"), not a distance rep.
-        std: standardFor(l.distance, seconds),
+        std: standardFor(distance, seconds),
         role: 'work',
       };
     });
@@ -140,7 +143,7 @@ export function classifyLaps(rawLaps) {
   // Progression runs (cutdowns etc.): same-distance laps whose pace changes smoothly.
   // Early slow laps are part of the workout, not a warm-up — keep everything.
   if (isSmoothProgression(laps)) {
-    const last = laps[laps.length - 1];
+    const last = laps[laps.length - 1]!;
     if (last.meters < 0.1 * METERS_PER_MILE) laps.pop(); // GPS remainder after the last autolap
     return laps;
   }
@@ -149,14 +152,14 @@ export function classifyLaps(rawLaps) {
   const workPace = median(
     [...laps].sort((a, b) => a.paceSecs - b.paceSecs).slice(0, fastestCount).map((l) => l.paceSecs)
   );
-  const isSlow = (l) => l.paceSecs > workPace * 1.2;
+  const isSlow = (l: Lap) => l.paceSecs > workPace * 1.2;
 
   if (laps.every(isSlow)) return laps; // can't tell what's work
 
   let first = 0;
-  while (first < laps.length && isSlow(laps[first])) first++;
+  while (first < laps.length && isSlow(laps[first]!)) first++;
   let last = laps.length - 1;
-  while (last >= 0 && isSlow(laps[last])) last--;
+  while (last >= 0 && isSlow(laps[last]!)) last--;
 
   laps.forEach((l, i) => {
     if (!isSlow(l)) return;
@@ -173,11 +176,11 @@ export function classifyLaps(rawLaps) {
  * "time @ pace". Recovery/warm-up/cool-down laps are skipped.
  * Returns null if there are no work laps.
  */
-export function buildSplitsBlock(rawLaps) {
+export function buildSplitsBlock(rawLaps: StravaLap[] | null | undefined): string | null {
   const work = classifyLaps(rawLaps ?? []).filter((l) => l.role === 'work');
   if (work.length === 0) return null;
 
-  const groups = [];
+  const groups: { key: string | null; items: string[] }[] = [];
   for (const lap of work) {
     const key = lap.std ? lap.std.label : null;
     const prev = groups[groups.length - 1];
@@ -213,7 +216,7 @@ const ITEM = String.raw`(?:(?:\d+m|\d+ mi|\d+k) )?${TIME}(?: @ ${TIME}/mi)?`;
 const LINE_RE = new RegExp(String.raw`^${ITEM}(?:(?:, | \| )${ITEM})*(?: …)?$`, 'm');
 
 /** Replace our previous splits (old block or numbers-only line) in a description, or append. */
-export function mergeIntoDescription(existing, block) {
+export function mergeIntoDescription(existing: string | null | undefined, block: string): string {
   const current = existing ?? '';
   if (LEGACY_RE.test(current)) return current.replace(LEGACY_RE, () => block);
   if (LINE_RE.test(current)) return current.replace(LINE_RE, () => block);
@@ -225,8 +228,8 @@ export function mergeIntoDescription(existing, block) {
 const RUN_TYPES = ['Run', 'TrailRun'];
 
 /** Strava workout_type 3 = "Workout" on runs; also accept "workout" in the title. */
-export function isWorkoutRun(activity) {
+export function isWorkoutRun(activity: Pick<StravaActivity, 'sport_type' | 'type' | 'workout_type' | 'name'>): boolean {
   const type = activity.sport_type ?? activity.type;
-  if (!RUN_TYPES.includes(type)) return false;
+  if (!RUN_TYPES.includes(type ?? '')) return false;
   return activity.workout_type === 3 || /\bworkout\b/i.test(activity.name ?? '');
 }

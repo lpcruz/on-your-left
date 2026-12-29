@@ -53,8 +53,8 @@ athlete until Strava approves a higher limit — fine for personal use.
 
 ## Layout
 ```
-backend/src/lib/splits.js        lap → text rules (pure, tested)
-backend/src/workouts/process.js  fetch activity, write description, record
+backend/src/lib/splits.ts        lap → text rules (pure, tested)
+backend/src/workouts/process.ts  fetch activity, write description, record
 backend/src/routes/              auth, api, webhook
 frontend/src/pages/              Home (landing), ProfilePage (dashboard)
 ```

@@ -2,10 +2,10 @@ import { describe, it, expect } from 'vitest';
 import {
   buildSplitsBlock, classifyLaps, formatDuration, formatPace,
   isWorkoutRun, matchStandardDistance, mergeIntoDescription,
-} from '../lib/splits.js';
+} from '../lib/splits.ts';
 
 const MI = 1609.344;
-const lap = (distance, elapsed_time, moving_time = elapsed_time) => ({ distance, elapsed_time, moving_time });
+const lap = (distance: number, elapsed_time: number, moving_time = elapsed_time) => ({ distance, elapsed_time, moving_time });
 
 // 2mi warm-up, 6×400 w/ jog recoveries, 1mi cool-down
 const intervals = () => [
@@ -29,9 +29,9 @@ describe('formatting', () => {
     expect(formatPace(60, 0)).toBeNull();
   });
   it('matches standard distances within GPS tolerance', () => {
-    expect(matchStandardDistance(395).label).toBe('400m');
-    expect(matchStandardDistance(1609).label).toBe('1 mi');
-    expect(matchStandardDistance(1598).label).toBe('1600m');
+    expect(matchStandardDistance(395)?.label).toBe('400m');
+    expect(matchStandardDistance(1609)?.label).toBe('1 mi');
+    expect(matchStandardDistance(1598)?.label).toBe('1600m');
     expect(matchStandardDistance(450)).toBeNull();
   });
 });
@@ -85,8 +85,9 @@ describe('edge cases', () => {
   });
   it('stays under the length cap and ends cleanly', () => {
     const text = buildSplitsBlock(Array.from({ length: 800 }, () => lap(400, 70)));
-    expect(text.length).toBeLessThanOrEqual(1810);
-    expect(text.endsWith(' …')).toBe(true);
+    expect(text?.length).toBeDefined();
+    expect(text!.length).toBeLessThanOrEqual(1810);
+    expect(text!.endsWith(' …')).toBe(true);
   });
 });
 
@@ -121,7 +122,7 @@ describe('mergeIntoDescription', () => {
 });
 
 describe('cutdown / progression', () => {
-  const miles = (paces) => paces.map((t) => lap(MI, t));
+  const miles = (paces: number[]) => paces.map((t) => lap(MI, t));
   it('keeps every mile, including slow early ones (not treated as warm-up)', () => {
     expect(buildSplitsBlock(miles([480, 450, 425, 405, 385, 370, 360])))
       .toBe('8:00, 7:30, 7:05, 6:45, 6:25, 6:10, 6:00');

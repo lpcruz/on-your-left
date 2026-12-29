@@ -3,10 +3,11 @@
  * (workout_updates cascade). Deletion happens even if the revoke fails — an
  * expired or already-revoked token must not stop someone removing their data.
  */
-import supabase from '../db/client.js';
-import { getUserAccessToken } from './client.js';
+import supabase from '../db/client.ts';
+import { getUserAccessToken } from './client.ts';
+import type { TokenUser } from '../types.ts';
 
-export async function disconnectUser(user) {
+export async function disconnectUser(user: TokenUser): Promise<{ revoked: boolean }> {
   let revoked = false;
   try {
     const token = await getUserAccessToken(user);
@@ -18,7 +19,7 @@ export async function disconnectUser(user) {
     revoked = res.ok;
     if (!res.ok) console.warn(`Strava deauthorize → ${res.status} (deleting data anyway)`);
   } catch (err) {
-    console.warn('Strava deauthorize failed (deleting data anyway):', err.message);
+    console.warn('Strava deauthorize failed (deleting data anyway):', err instanceof Error ? err.message : err);
   }
 
   const { error } = await supabase.from('users').delete().eq('id', user.id);
