@@ -58,6 +58,22 @@ function tempoLabel(lap: Lap): string {
   return `${(lap.meters / METERS_PER_MILE).toFixed(1)}mi tempo`;
 }
 
+/**
+ * The recovery between timed efforts, when it's clearly a planned "off": at least two recoveries,
+ * all within 15% of the median, and the median is a round time (within 3s of a 15s mark, 20s+).
+ * `recoveries` are the seconds of rest before each effort after the first.
+ */
+function plannedOff(recoveries: number[]): string | null {
+  if (recoveries.length < 2) return null;
+  const med = median(recoveries);
+  const grid = Math.round(med / 15) * 15;
+  if (med < 20 || grid === 0 || Math.abs(med - grid) > 3) return null;
+  if (recoveries.some((r) => Math.abs(r - med) / med > 0.15)) return null;
+  return shortDuration(grid);
+}
+
+const recoveriesBefore = (laps: Entry[]) => laps.slice(1).map((e) => e.gapBefore ?? 0);
+
 /** Mostly-uphill laps: the same ones whose pace is shown grade-adjusted ("GAP") in the description. */
 const isHill = (e: Lap) => e.grade >= GAP_MIN_GRADE;
 const mostlyHills = (laps: Lap[]) => laps.filter(isHill).length > laps.length / 2;
@@ -73,7 +89,8 @@ function groupLabels(entries: Entry[]): string[] {
   return groups.map((g) => {
     const first = g.laps[0]!;
     if (g.laps.length === 1 && !first.std && first.seconds >= TEMPO_MIN_SECONDS) return tempoLabel(first);
-    return `${g.laps.length}x${first.label}${mostlyHills(g.laps) ? ' hills' : ''}`;
+    const off = !first.std && first.seconds < TEMPO_MIN_SECONDS ? plannedOff(recoveriesBefore(g.laps)) : null;
+    return `${g.laps.length}x${first.label}${mostlyHills(g.laps) ? ' hills' : ''}${off ? ` on/${off} off` : ''}`;
   });
 }
 
@@ -90,7 +107,8 @@ function fartlekLabel(run: Entry[]): string {
     parts.push(`${j > i ? `${j - i + 1}x` : ''}${run[i]!.label}`);
     i = j + 1;
   }
-  return `${mostlyHills(run) ? 'hill ' : ''}fartlek ${parts.join('-')}`;
+  const off = plannedOff(recoveriesBefore(run));
+  return `${mostlyHills(run) ? 'hill ' : ''}fartlek ${parts.join('-')}${off ? `, ${off} off` : ''}`;
 }
 
 const isTimedEffort = (e: Entry) => !e.std && e.seconds < TEMPO_MIN_SECONDS;
