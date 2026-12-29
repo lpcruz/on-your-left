@@ -1,4 +1,4 @@
--- on-your-left database schema (workout splits)
+-- project-pahina database schema (workout splits)
 -- Run in the Supabase SQL editor. Safe to re-run.
 
 CREATE TABLE IF NOT EXISTS users (

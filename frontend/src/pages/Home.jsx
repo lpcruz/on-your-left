@@ -32,7 +32,7 @@ export default function Home() {
             Your coach sees your exact splits — without you typing them.
           </h2>
           <p className="text-gray-600 dark:text-gray-400 text-sm leading-relaxed">
-            Label a run <strong>Workout</strong> on Strava and On Your Left writes the lap splits into the
+            Label a run <strong>Workout</strong> on Strava and Project Pahina writes the lap splits into the
             activity description. Distance reps show each time. Tempos, hill sprints and fartleks show each lap's time
             and average mile pace — one line, no clutter.
           </p>

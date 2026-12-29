@@ -111,7 +111,7 @@ export default function Header({ title, showBack = false }) {
 
         <div className="flex-1">
           <h1 className="font-bold text-gray-900 dark:text-gray-100 text-lg leading-tight truncate">
-            {title || 'On Your Left'}
+            {title || 'Project Pahina'}
           </h1>
           {!title && (
             <p className="text-xs text-gray-500 leading-tight">Workout splits for Strava</p>

@@ -1,5 +1,5 @@
 {
-  "name": "on-your-left-backend",
+  "name": "project-pahina-backend",
   "version": "1.0.0",
   "description": "Auto-writes precise workout splits into Strava activity descriptions",
   "main": "src/server.js",

@@ -113,7 +113,7 @@ router.get('/strava/callback', async (req, res) => {
       { expiresIn: '30d' }
     );
 
-    res.cookie('oyl_session', token, COOKIE_OPTS);
+    res.cookie('pahina_session', token, COOKIE_OPTS);
     res.redirect(`${FRONTEND_URL}/profile?auth=success`);
   } catch (err) {
     console.error('Auth callback error:', err.message);
@@ -123,7 +123,7 @@ router.get('/strava/callback', async (req, res) => {
 
 // ── GET /auth/me ──────────────────────────────────────────────────────────────
 router.get('/me', async (req, res) => {
-  const token = req.cookies?.oyl_session;
+  const token = req.cookies?.pahina_session;
   if (!token) return res.status(401).json({ user: null });
 
   try {
@@ -145,13 +145,13 @@ router.get('/me', async (req, res) => {
 
 // ── POST /auth/logout ─────────────────────────────────────────────────────────
 router.post('/logout', (req, res) => {
-  res.clearCookie('oyl_session', { ...COOKIE_OPTS, maxAge: 0 });
+  res.clearCookie('pahina_session', { ...COOKIE_OPTS, maxAge: 0 });
   res.json({ ok: true });
 });
 
 // ── PATCH /auth/preferences ───────────────────────────────────────────────────
 router.patch('/preferences', async (req, res) => {
-  const token = req.cookies?.oyl_session;
+  const token = req.cookies?.pahina_session;
   if (!token) return res.status(401).json({ error: 'Not authenticated' });
 
   try {
