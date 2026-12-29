@@ -52,7 +52,7 @@ describe('processActivity', () => {
     const r = await processActivity(user, 99);
     expect(r.status).toBe('updated');
     expect(puts).toHaveLength(1);
-    expect(puts[0].description.startsWith('felt good\n\n1:')).toBe(true);
+    expect(puts[0].description.startsWith('felt good\n\n72')).toBe(true);
   });
 
   it('skips on the echo webhook our own write triggers (no loop)', async () => {
@@ -76,7 +76,7 @@ describe('processActivity', () => {
   it('dry run returns text and writes nothing', async () => {
     const r = await processActivity(user, 99, { dryRun: true });
     expect(r.status).toBe('preview');
-    expect(r.text).toBe('1:12, 1:11');
+    expect(r.text).toBe('72, 71');
     expect(r.titleApplies).toBe(false); // toggle off
     expect(puts).toHaveLength(0);
   });
@@ -85,10 +85,10 @@ describe('processActivity', () => {
     it('adds the change from the previous rep when the user turned it on', async () => {
       showChanges = true;
       activity.laps = [laps[1]!, laps[2]!, laps[3]!].map((l) => ({ ...l })); // 400m 72s, 200m, 400m 71s
-      expect((await processActivity(user, 99, { dryRun: true })).text).toBe('1:12, 1:11 (↓1s)');
+      expect((await processActivity(user, 99, { dryRun: true })).text).toBe('72, 71 (↓1s)');
     });
     it('is off unless set', async () => {
-      expect((await processActivity(user, 99, { dryRun: true })).text).toBe('1:12, 1:11');
+      expect((await processActivity(user, 99, { dryRun: true })).text).toBe('72, 71');
     });
   });
 
@@ -101,7 +101,7 @@ describe('processActivity', () => {
       distance.push(d);
       d += t < 20 ? 3 : t < 20 + 67 ? 6 : 3;
     }
-    const late = { distance: distance[92]! - distance[30]!, elapsed_time: 62, moving_time: 62, start_index: 30, end_index: 92 }; // 357m in 1:02
+    const late = { distance: distance[92]! - distance[30]!, elapsed_time: 62, moving_time: 62, start_index: 30, end_index: 92 }; // 357m in 62
     let streamCalls: number;
     beforeEach(() => {
       streamCalls = 0;
@@ -119,13 +119,13 @@ describe('processActivity', () => {
     it('is off unless set: no stream request, laps used as recorded', async () => {
       const r = await processActivity(user, 99, { dryRun: true });
       expect(streamCalls).toBe(0);
-      expect(r.text).toBe('1:02 @ 4:39/mi, 1:02 @ 4:39/mi, 1:02 @ 4:39/mi'); // short laps read as pace work
+      expect(r.text).toBe('62 @ 4:39/mi, 62 @ 4:39/mi, 62 @ 4:39/mi'); // short laps read as pace work
     });
     it('restates late-lapped reps as the standard distance when on', async () => {
       calibrateReps = true;
       const r = await processActivity(user, 99, { dryRun: true, });
       expect(streamCalls).toBe(1);
-      expect(r.text).toMatch(/^1:0[67], 1:0[67], 1:0[67]$/); // the true ~67s for a full 400m, not the short lap's 62s
+      expect(r.text).toMatch(/^6[67], 6[67], 6[67]$/); // the true ~67s for a full 400m, not the short lap's 62s
       expect(r.title).toBe('3x400');
     });
     it('falls back to the raw laps if the streams can not be fetched', async () => {
@@ -157,7 +157,7 @@ describe('processActivity', () => {
       expect(r.status).toBe('updated');
       expect(puts).toHaveLength(1);
       expect(puts[0].name).toBe('2x400');
-      expect(puts[0].description).toContain('1:12, 1:11');
+      expect(puts[0].description).toContain('72, 71');
     });
 
     it('never overwrites a title the athlete typed', async () => {

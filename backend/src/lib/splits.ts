@@ -8,8 +8,8 @@
  *   Pace workout:    20:00 @ 6:35/mi
  *                    30 @ 5:20/mi, 29 @ 5:18/mi, 31 @ 5:24/mi
  *
- * - The time of each work lap, in order, comma-separated. Under a minute it's
- *   bare seconds ("36"); otherwise m:ss (or h:mm:ss).
+ * - The time of each work lap, in order, comma-separated. Under 90 seconds it's
+ *   bare seconds ("36", "67", "84"); from 1:30 it's m:ss (or h:mm:ss).
  * - Track reps (a standard rep distance: 200m, 400m, mile…) show times only;
  *   the distance is the point and the title ("8x400") says it.
  * - Pace work (tempo for time, hill sprints, fartlek — non-standard distances)
@@ -68,10 +68,11 @@ export function formatDuration(totalSeconds: number): string {
 }
 
 /** Seconds → "m:ss" pace per mile, or null when there's no distance. */
-/** A lap time as written in the splits line: bare seconds under a minute ("36"), else m:ss. */
+/** A lap time as written in the splits line: bare seconds under 90 ("36", "84"), else m:ss. */
+const BARE_SECONDS_BELOW = 90;
 export function formatSplit(totalSeconds: number): string {
   const s = Math.round(totalSeconds);
-  return s < 60 ? String(s) : formatDuration(s);
+  return s < BARE_SECONDS_BELOW ? String(s) : formatDuration(s);
 }
 
 // ── Grade-adjusted pace (GAP) ───────────────────────────────────────────────
