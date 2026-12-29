@@ -342,6 +342,17 @@ export default function ProfilePage() {
             </div>
             <Toggle checked={!!user.calibrate_reps} onChange={() => togglePref('calibrate_reps')} disabled={toggling} label="Toggle fixing late-lapped reps" />
           </div>
+          <div className="p-5 flex items-start gap-4">
+            <div className="flex-1">
+              <p className="text-sm font-medium text-gray-900 dark:text-gray-100">Add a “Splits by Project Pahina” line</p>
+              <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                Puts one short line with a link to this app under the splits in your activity description, so people who
+                see your workouts can find it. It's the only thing it adds besides the splits, and it comes off the next
+                time an activity is updated if you turn this off.
+              </p>
+            </div>
+            <Toggle checked={!!user.show_signature} onChange={() => togglePref('show_signature')} disabled={toggling} label="Toggle signature line" />
+          </div>
           {prefError && (
             <p className="px-5 py-3 text-xs text-red-500">Couldn't save that setting: {prefError}</p>
           )}
