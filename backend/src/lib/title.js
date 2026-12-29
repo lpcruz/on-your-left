@@ -64,6 +64,19 @@ function describeGroups(entries) {
   });
 }
 
+/** Back-to-back equal-distance laps, each about as fast or faster than the last → "7mi cutdown". */
+function cutdownTitle(entries) {
+  if (entries.length < 3 || !entries.every((e) => e.gapBefore === null || e.gapBefore === 0)) return null;
+  const typical = median(entries.map((e) => e.meters));
+  if (entries.some((e) => Math.abs(e.meters - typical) > typical * 0.05)) return null;
+  const faster = entries.filter((e, i) => i > 0 && e.paceSecs < entries[i - 1].paceSecs).length;
+  const steady = entries.every((e, i) => i === 0 || e.paceSecs <= entries[i - 1].paceSecs * 1.03);
+  const first = entries[0].paceSecs, last = entries[entries.length - 1].paceSecs;
+  if (!steady || faster < (entries.length - 1) * 0.6 || last > first * 0.95) return null;
+  const miles = entries.reduce((a, e) => a + e.meters, 0) / METERS_PER_MILE;
+  return `${Math.round(miles)}mi cutdown`;
+}
+
 export function buildWorkoutTitle(rawLaps) {
   const laps = classifyLaps(rawLaps ?? []);
 
@@ -84,6 +97,9 @@ export function buildWorkoutTitle(rawLaps) {
     gap = 0;
   }
   if (entries.length === 0) return null;
+
+  const cutdown = cutdownTitle(entries);
+  if (cutdown) return cutdown;
 
   // Sets: a recovery much longer than the usual one between reps starts a new set.
   let title = null;

@@ -50,6 +50,22 @@ describe('buildWorkoutTitle', () => {
   });
 });
 
+describe('cutdown title', () => {
+  const miles = (paces) => paces.map((t) => lap(MI, t));
+  it('7 faster miles → 7mi cutdown', () => {
+    expect(title(miles([480, 450, 425, 405, 385, 370, 360]))).toBe('7mi cutdown');
+  });
+  it('ignores the GPS remainder lap', () => {
+    expect(title([...miles([450, 420, 390, 375]), lap(30, 10)])).toBe('4mi cutdown');
+  });
+  it('even splits are not a cutdown', () => {
+    expect(title(miles([420, 421, 419, 420]))).toBe('4x1mi');
+  });
+  it('mile repeats with recovery are not a cutdown', () => {
+    expect(title([lap(MI, 330), lap(400, 120), lap(MI, 328), lap(400, 120), lap(MI, 320)])).toBe('3x1mi');
+  });
+});
+
 describe('isGenericTitle', () => {
   it.each(['Morning Run', 'Lunch Run', 'Evening Trail Run', 'Afternoon Run', 'Night Run', 'Workout', '', null])(
     'treats %j as generic', (n) => expect(isGenericTitle(n)).toBe(true));

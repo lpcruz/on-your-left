@@ -87,6 +87,12 @@ export function matchStandardDistance(meters) {
   return best;
 }
 
+/** Standard rep distance for a lap, unless it looks like a timed tempo that merely lands near a long distance. */
+function standardFor(meters, seconds) {
+  const std = matchStandardDistance(meters);
+  return std && std.m >= 3000 && isTimeBasedLap(seconds) ? null : std;
+}
+
 function isTimeBasedLap(seconds) {
   return seconds >= 480 && seconds % 60 === 0;
 }
@@ -95,6 +101,16 @@ function median(nums) {
   const s = [...nums].sort((a, b) => a - b);
   const mid = Math.floor(s.length / 2);
   return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
+}
+
+/** Equal-distance laps (last may be a remainder) with no big jump between neighbours. */
+function isSmoothProgression(laps) {
+  const body = laps.filter((l, i) => i < laps.length - 1 || l.meters >= 0.1 * METERS_PER_MILE);
+  if (body.length < 3) return false;
+  const dists = body.slice(0, -1).map((l) => l.meters);
+  const typical = median(dists);
+  if (dists.some((d) => Math.abs(d - typical) > typical * 0.05)) return false;
+  return body.every((l, i) => i === 0 || Math.max(l.paceSecs, body[i - 1].paceSecs) / Math.min(l.paceSecs, body[i - 1].paceSecs) <= 1.12);
 }
 
 /**
@@ -113,14 +129,22 @@ export function classifyLaps(rawLaps) {
         meters: l.distance,
         paceSecs,
         paceSeconds: l.moving_time || l.elapsed_time,
-        // Whole-minute laps of 8+ min are time-based (e.g. "20 min tempo"), not
-        // distance reps — even if the distance happens to land near a 5k.
-        std: isTimeBasedLap(seconds) ? null : matchStandardDistance(l.distance),
+        // A whole-minute lap of 8+ min near a long distance (3k+) is a timed tempo
+        // ("20 min tempo"), not a distance rep.
+        std: standardFor(l.distance, seconds),
         role: 'work',
       };
     });
 
   if (laps.length < 3) return laps;
+
+  // Progression runs (cutdowns etc.): same-distance laps whose pace changes smoothly.
+  // Early slow laps are part of the workout, not a warm-up — keep everything.
+  if (isSmoothProgression(laps)) {
+    const last = laps[laps.length - 1];
+    if (last.meters < 0.1 * METERS_PER_MILE) laps.pop(); // GPS remainder after the last autolap
+    return laps;
+  }
 
   const fastestCount = Math.max(1, Math.floor(laps.length / 3));
   const workPace = median(

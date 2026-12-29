@@ -112,6 +112,21 @@ describe('mergeIntoDescription', () => {
   });
 });
 
+describe('cutdown / progression', () => {
+  const miles = (paces) => paces.map((t) => lap(MI, t));
+  it('keeps every mile, including slow early ones (not treated as warm-up)', () => {
+    expect(buildSplitsBlock(miles([480, 450, 425, 405, 385, 370, 360])))
+      .toBe('Splits: 1 mi 8:00, 7:30, 7:05, 6:45, 6:25, 6:10, 6:00');
+  });
+  it('drops the tiny GPS remainder after the last autolap', () => {
+    expect(buildSplitsBlock([...miles([450, 420, 390]), lap(30, 10)])).toBe('Splits: 1 mi 7:30, 7:00, 6:30');
+  });
+  it('still drops recoveries on equal-distance on/off intervals', () => {
+    const laps = Array.from({ length: 8 }, (_, i) => (i % 2 ? lap(400, 120) : lap(400, 72)));
+    expect(buildSplitsBlock(laps)).toBe('Splits: 400m 1:12, 1:12, 1:12, 1:12');
+  });
+});
+
 describe('isWorkoutRun', () => {
   it('accepts Strava workout_type 3 runs', () => {
     expect(isWorkoutRun({ type: 'Run', workout_type: 3, name: 'Morning Run' })).toBe(true);
