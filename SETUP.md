@@ -21,6 +21,9 @@ is aborted and the old version keeps running). CI also applies them to an empty 
   port 5432). Heroku can't reach Supabase's direct host (IPv6 only), and the transaction pooler (6543) doesn't support
   the advisory lock the runner uses. Without `DATABASE_URL` the release step warns and skips, so nothing breaks, but the
   database won't change.
+- **Set `DATABASE_CA_CERT`** to the contents of Supabase's CA certificate (Project Settings → Database → SSL
+  Configuration → download the certificate, then paste the whole `-----BEGIN CERTIFICATE-----…` text as the config var).
+  The connection is always verified; without the certificate the release step warns and skips.
 - **Changing the schema:** add the next file (`backend/migrations/002_what_it_does.sql`) in your PR, written to be safe to
   re-run (`ADD COLUMN IF NOT EXISTS`, …). Never edit a migration that's been merged.
 - **First setup or local dev:** put `DATABASE_URL` in `backend/.env` and run `npm run db:migrate`.

@@ -78,10 +78,16 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     console.warn('⚠️  DATABASE_URL is not set — skipping database migrations.');
     process.exit(0);
   }
-  const { default: pg } = await import('pg');
-  // Local Postgres (CI, dev) has no TLS; Supabase's pooler requires it.
+  // Local Postgres (CI, dev) has no TLS. Anything else is verified against Supabase's CA certificate
+  // (Project Settings → Database → SSL Configuration), which isn't in the system trust store.
   const local = /@(localhost|127\.0\.0\.1)[:/]/.test(url);
-  const client = new pg.Client({ connectionString: url, ssl: local ? false : { rejectUnauthorized: false } });
+  const ca = process.env.DATABASE_CA_CERT;
+  if (!local && !ca) {
+    console.warn('⚠️  DATABASE_CA_CERT is not set — skipping database migrations (see SETUP.md).');
+    process.exit(0);
+  }
+  const { default: pg } = await import('pg');
+  const client = new pg.Client({ connectionString: url, ssl: local ? false : { ca } });
   try {
     await client.connect();
     await migrate(client, readMigrations(join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'migrations')));
