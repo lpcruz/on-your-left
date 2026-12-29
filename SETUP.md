@@ -52,6 +52,12 @@ and set it as the `GITHUB_ISSUES_TOKEN` config var (optionally `GITHUB_REPO=owne
 token's owner, and the repo is public so they are too. Without the token the form falls back to a pre-filled GitHub link.
 The issues are labelled `in-app` plus `bug`, `enhancement` or `question`; create those labels in the repo first.
 
+**Admin page (`/admin`).** Set `ADMIN_ATHLETE_IDS` to your Strava athlete id (comma-separated for several; it's the number in
+your Strava profile URL, `strava.com/athletes/<id>`). Only those accounts see an **Admin** item in the user menu and can load
+the page; everyone else gets a 404. It shows seats used, signups, workouts processed, active athletes, feature adoption and
+failed attempts (counts, a 7-day-over-7-day change, and 30-day bars). Counts and dates only, never splits, titles or names.
+`SEAT_CAP` (default 10) sets the seat total shown.
+
 Strava only delivers webhook events for athletes who've authorized your app, and new apps are limited to a single
 athlete until Strava approves a higher limit — fine for personal use.
 
@@ -70,6 +76,7 @@ athlete until Strava approves a higher limit — fine for personal use.
 | POST | `/api/workouts/sync` | scan last 14 days |
 | GET | `/api/workouts/:id/preview` | build text, write nothing |
 | POST | `/api/workouts/:id/apply` | build and write now |
+| GET | `/api/admin/stats` | usage numbers (admins only) |
 | POST | `/api/report` | file a GitHub issue from the in-app form |
 | GET/POST | `/webhook/strava` | Strava verification / events |
 
