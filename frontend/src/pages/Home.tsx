@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import Header from '../components/Header';
@@ -10,12 +10,28 @@ const API = import.meta.env.VITE_API_BASE ?? '';
 const REQUEST_ACCESS_URL =
   'https://docs.google.com/forms/d/e/1FAIpQLSf7uwP5tsTU6CDQy4MjgbtHCx3zg7wpZHSZOqqenm8ZZ1qnaw/viewform';
 
+/** Whether new athletes can sign up right now (GET /auth/status). */
+interface Access { full: boolean; inviteOnly: boolean }
+
 export default function Home() {
   const { user, loading } = useAuth();
   const [params] = useSearchParams();
   const [reporting, setReporting] = useState(false);
+  const [access, setAccess] = useState<Access | null>(null);
   const authParam = params.get('auth');
-  const authError = authParam === 'denied' || authParam === 'error' || authParam === 'scope';
+  const authError = ['denied', 'error', 'scope', 'full', 'invite'].includes(authParam ?? '');
+  const invite = params.get('invite');
+  const connectHref = `${API}/auth/strava${invite ? `?invite=${encodeURIComponent(invite)}` : ''}`;
+
+  useEffect(() => {
+    fetch(`${API}/auth/status`)
+      .then((r) => r.json() as Promise<Access>)
+      .then(setAccess)
+      .catch(() => setAccess(null)); // can't tell: show the normal button, the server enforces anyway
+  }, []);
+
+  // Closed to newcomers: seats are gone, or it's invite-only and this visitor has no invite link.
+  const closed = !!access && (access.full || (access.inviteOnly && !invite));
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-950">
@@ -25,7 +41,11 @@ export default function Home() {
           <div className="rounded-2xl border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/40 px-4 py-3 text-sm text-red-700 dark:text-red-400">
             {authParam === 'scope'
               ? 'Pahina needs to read your activities and update their descriptions. Connect again and leave all the permission boxes ticked on Strava’s page.'
-              : 'Strava connection didn’t complete. Give it another try.'}
+              : authParam === 'full'
+                ? 'All the alpha seats are taken right now. Request access below and I’ll let you know when one opens.'
+                : authParam === 'invite'
+                  ? 'Pahina is invite-only for now. Use the invite link you were sent, or request access below.'
+                  : 'Strava connection didn’t complete. Give it another try.'}
           </div>
         )}
 
@@ -66,18 +86,30 @@ export default function Home() {
             </Link>
           ) : (
             <div className="space-y-2">
-              <a
-                href={`${API}/auth/strava`}
-                className="inline-flex items-center gap-2 bg-orange-500 hover:bg-orange-600 text-white font-semibold px-5 py-3 rounded-2xl transition-colors touch-manipulation"
-              >
-                Connect with Strava
-              </a>
+              {closed ? (
+                <p className="text-sm font-semibold text-gray-900 dark:text-gray-100">
+                  {access?.full ? 'All the alpha seats are taken right now.' : 'Pahina is invite-only for now.'}
+                </p>
+              ) : (
+                <a
+                  href={connectHref}
+                  className="inline-flex items-center gap-2 bg-orange-500 hover:bg-orange-600 text-white font-semibold px-5 py-3 rounded-2xl transition-colors touch-manipulation"
+                >
+                  Connect with Strava
+                </a>
+              )}
               <p className="text-xs text-gray-500">
-                Seats are limited during the alpha. No seat yet?{' '}
+                {closed ? 'Want in?' : 'Seats are limited during the alpha. No seat yet?'}{' '}
                 <a href={REQUEST_ACCESS_URL} target="_blank" rel="noopener noreferrer" className="text-orange-600 dark:text-orange-400 hover:underline">
                   Request access
                 </a>
                 .
+                {closed && (
+                  <>
+                    {' '}Already connected?{' '}
+                    <a href={connectHref} className="text-orange-600 dark:text-orange-400 hover:underline">Sign in</a>.
+                  </>
+                )}
               </p>
             </div>
           )}

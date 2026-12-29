@@ -58,6 +58,14 @@ the page; everyone else gets a 404. It shows seats used, signups, workouts proce
 failed attempts (counts, a 7-day-over-7-day change, and 30-day bars). Counts and dates only, never splits, titles or names.
 `SEAT_CAP` (default 10) sets the seat total shown.
 
+**Seats and invites.** New sign-ups close automatically once `SEAT_CAP` accounts exist (default 10, matching Strava's limit for
+new apps): the home page swaps the Connect button for "seats are taken", and a newcomer who still gets as far as Strava is turned
+away and their Strava access revoked straight away, so they don't use a seat on Strava's side either. People who already have an
+account can always sign back in. To go invite-only, set `INVITE_CODE` (any secret string) and send approved people
+`https://<your-app>/?invite=<code>`; without it the Connect button is hidden. Change the code to stop old links working. Leave it
+unset for open sign-up. A browser that used a valid link, or has signed in before, is remembered, so returning users don't need
+the link again (on a new device they do).
+
 Strava only delivers webhook events for athletes who've authorized your app, and new apps are limited to a single
 athlete until Strava approves a higher limit — fine for personal use.
 
@@ -78,6 +86,7 @@ athlete until Strava approves a higher limit — fine for personal use.
 | POST | `/api/workouts/:id/apply` | build and write now |
 | GET | `/api/admin/stats` | usage numbers (admins only) |
 | POST | `/api/report` | file a GitHub issue from the in-app form |
+| GET | `/auth/status` | `{ full, inviteOnly }` for the home page (public) |
 | GET/POST | `/webhook/strava` | Strava verification / events |
 
 ## Layout
