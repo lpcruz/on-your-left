@@ -170,6 +170,33 @@ describe('combined sessions: work vs recovery', () => {
   });
 });
 
+describe('real session: 4x40s hill sprints at mile effort, then a cool-down', () => {
+  // Laps from an actual Strava activity (distance derived from time / pace).
+  const rows: [number, string][] = [
+    [230, '8:53'], [41, '5:36'], [80, '9:58'], [40, '5:56'], [78, '10:13'],
+    [43, '6:09'], [82, '11:52'], [41, '5:59'], [155, '19:13'], [601, '9:09'],
+  ];
+  const real = rows.map(([t, p]) => {
+    const [m, s] = p.split(':').map(Number);
+    return lap(((t / (m! * 60 + s!)) * MI), t);
+  });
+  it('keeps the four sprints with their pace and drops warm-up, downhill jogs, walk and cool-down', () => {
+    expect(buildSplitsBlock(real)).toBe('41 @ 5:36/mi, 40 @ 5:56/mi, 43 @ 6:09/mi, 41 @ 5:59/mi');
+  });
+  it('a sprint that happens to cover 200m is still a timed rep, not a distance rep', () => {
+    const roles = classifyLaps(real).filter((l) => l.role === 'work');
+    expect(roles).toHaveLength(4);
+    expect(roles.every((l) => l.std === null)).toBe(true);
+  });
+  it('the final sprint still counts when the watch stopped without a cool-down lap', () => {
+    expect(buildSplitsBlock(real.slice(0, 8))?.split(', ')).toHaveLength(4);
+  });
+  it('a 400m set keeps its distance reps even with a stray lap', () => {
+    expect(buildSplitsBlock([lap(400, 72), lap(400, 71), lap(400, 73), lap(437, 78), lap(400, 72)]))
+      .toBe('1:12, 1:11, 1:13, 1:18, 1:12');
+  });
+});
+
 describe('mergeIntoDescription', () => {
   const line = '1:12, 1:11';
   it('appends after existing text', () => {

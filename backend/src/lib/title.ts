@@ -107,6 +107,29 @@ export function buildWorkoutTitle(rawLaps: StravaLap[] | null | undefined): stri
   }
   if (entries.length === 0) return null;
 
+  // Timed reps (hill sprints...) vary by a second or two: 41s, 40s, 43s, 41s is one "4x40s", not
+  // three groups from 5-second rounding. Give each run of similar times one shared duration.
+  for (let i = 0; i < entries.length; ) {
+    let j = i;
+    let lo = entries[i]!.seconds;
+    let hi = lo;
+    while (!entries[i]!.std && j + 1 < entries.length && !entries[j + 1]!.std) {
+      const s = entries[j + 1]!.seconds;
+      if (Math.max(hi, s) / Math.min(lo, s) > 1.12) break;
+      lo = Math.min(lo, s);
+      hi = Math.max(hi, s);
+      j++;
+    }
+    if (!entries[i]!.std) {
+      const mean = entries.slice(i, j + 1).reduce((a, e) => a + e.seconds, 0) / (j - i + 1);
+      for (let k = i; k <= j; k++) {
+        entries[k]!.key = `t${shortDuration(mean)}`;
+        entries[k]!.label = shortDuration(mean);
+      }
+    }
+    i = j + 1;
+  }
+
   const cutdown = cutdownTitle(entries);
   if (cutdown) return cutdown;
 

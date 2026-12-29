@@ -45,8 +45,20 @@ describe('buildWorkoutTitle', () => {
   it('returns null with nothing usable, or when too long', () => {
     expect(title(undefined)).toBeNull();
     expect(title([lap(0, 0)])).toBeNull();
-    const messy = Array.from({ length: 30 }, (_, i) => lap(100 + i * 37, 30 + i * 3));
+    const messy = Array.from({ length: 40 }, (_, i) => lap(100 + ((i * 53) % 700), 20 + ((i * 97) % 300)));
     expect(title(messy)).toBeNull();
+  });
+});
+
+describe('timed reps', () => {
+  const MIL = 1609.344;
+  it('real hill session (41s, 40s, 43s, 41s reps; one lands on 196m) → 4x40s, cool-down ignored', () => {
+    const rows: [number, string][] = [
+      [230, '8:53'], [41, '5:36'], [80, '9:58'], [40, '5:56'], [78, '10:13'],
+      [43, '6:09'], [82, '11:52'], [41, '5:59'], [155, '19:13'], [601, '9:09'],
+    ];
+    const laps = rows.map(([t, p]) => { const [m, s] = p.split(':').map(Number); return lap((t / (m! * 60 + s!)) * MIL, t); });
+    expect(title(laps)).toBe('4x40s');
   });
 });
 

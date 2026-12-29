@@ -166,15 +166,27 @@ export function classifyLaps(rawLaps: StravaLap[]): Lap[] {
 
   // Combined sessions: 400s at 4:50, then a tempo at 6:35 or hill sprints at 6:30. Those are
   // "slow" next to the fastest reps but they're deliberate efforts, not recoveries. The tell is
-  // that each one is clearly faster than the laps on either side of it (the jogs/walks between
-  // efforts, or the warm-up and cool-down), and not jog-slow itself.
+  // that each one is clearly faster than the laps on BOTH sides of it (the jogs/walks between
+  // efforts, or the warm-up and cool-down), and not jog-slow itself. Only interior laps qualify:
+  // a cool-down mile that follows a walk is faster than its one neighbour too, but it's not an effort.
   const raw = [...slow];
   laps.forEach((l, i) => {
-    if (!raw[i]) return;
-    const neighbours = [laps[i - 1], laps[i + 1]].filter((n): n is Lap => n !== undefined);
-    const clearlyFaster = neighbours.every((n) => l.paceSecs <= n.paceSecs * 0.85);
+    const prev = laps[i - 1];
+    const next = laps[i + 1];
+    if (!raw[i] || !prev || !next) return;
+    const clearlyFaster = l.paceSecs <= prev.paceSecs * 0.85 && l.paceSecs <= next.paceSecs * 0.85;
     if (clearlyFaster && l.paceSecs <= workPace * 1.6) slow[i] = false;
   });
+  // The first/last lap has one neighbour, so it can't qualify that way. It counts as an effort only
+  // if it repeats the effort two laps in (same time, same pace): the last sprint of a set when the
+  // watch stopped without a cool-down lap. A cool-down mile matches no sprint, so it stays out.
+  const repeatsEffort = (l: Lap, twin: Lap | undefined, twinSlow: boolean | undefined) =>
+    twin !== undefined && twinSlow === false && l.paceSecs <= workPace * 1.6 &&
+    Math.max(l.seconds, twin.seconds) / Math.min(l.seconds, twin.seconds) <= 1.12 &&
+    Math.max(l.paceSecs, twin.paceSecs) / Math.min(l.paceSecs, twin.paceSecs) <= 1.1;
+  const n = laps.length;
+  if (raw[n - 1] && repeatsEffort(laps[n - 1]!, laps[n - 3], slow[n - 3])) slow[n - 1] = false;
+  if (raw[0] && repeatsEffort(laps[0]!, laps[2], slow[2])) slow[0] = false;
 
   if (slow.every(Boolean)) return laps; // can't tell what's work
 
@@ -187,7 +199,40 @@ export function classifyLaps(rawLaps: StravaLap[]): Lap[] {
     if (!slow[i]) return;
     l.role = i < first ? 'warmup' : i > last ? 'cooldown' : 'rest';
   });
+  markTimedReps(laps);
   return laps;
+}
+
+/**
+ * Hill sprints and other timed reps ("4x40s") are defined by time, not distance: the time is
+ * steady but the distance wanders with the terrain, and one rep can land on a standard distance
+ * by coincidence (196m ≈ 200m). So in a run of 3+ work laps with similar times, if fewer than half
+ * share one standard distance, none of them are distance reps — clear their `std`. A real track set
+ * (most laps on the same standard distance) is untouched, stray lap and all.
+ */
+function markTimedReps(laps: Lap[]): void {
+  const work = laps.filter((l) => l.role === 'work');
+  let start = 0;
+  while (start < work.length) {
+    let end = start + 1;
+    let lo = work[start]!.seconds;
+    let hi = lo;
+    while (end < work.length) {
+      const s = work[end]!.seconds;
+      if (Math.max(hi, s) / Math.min(lo, s) > 1.12) break;
+      lo = Math.min(lo, s);
+      hi = Math.max(hi, s);
+      end++;
+    }
+    const run = work.slice(start, end);
+    if (run.length >= 3 && run.every((l) => l.seconds < TEMPO_MIN_SECONDS)) {
+      const counts = new Map<string, number>();
+      for (const l of run) if (l.std) counts.set(l.std.label, (counts.get(l.std.label) ?? 0) + 1);
+      const common = Math.max(0, ...counts.values());
+      if (common < run.length / 2) for (const l of run) l.std = null;
+    }
+    start = end;
+  }
 }
 
 // ── Rendering ───────────────────────────────────────────────────────────────
