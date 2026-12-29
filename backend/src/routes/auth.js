@@ -29,9 +29,10 @@ const API_BASE      = process.env.API_BASE ?? 'http://localhost:3001';
 // Strava requires activity:read_all for webhook-delivered activities
 const SCOPE = 'read,activity:read_all,activity:write';
 
-// Explicit literals (not a spread) so the flags are obvious to reviewers and scanners.
 // `secure` is off only outside production: browsers refuse Secure cookies on plain-http localhost.
+// Cookie options are written inline at each res.cookie() call so the flags are visible to reviewers and scanners.
 const IS_PROD = process.env.NODE_ENV === 'production';
+// Clearing must use the same attributes the cookie was set with.
 const cookieOptions = (maxAge) => ({ httpOnly: true, sameSite: 'lax', secure: IS_PROD, maxAge });
 const SESSION_MAX_AGE = 30 * 24 * 60 * 60 * 1000; // 30 days
 const STATE_MAX_AGE = 10 * 60 * 1000;
@@ -50,7 +51,7 @@ router.get('/strava', (req, res) => {
   if (!CLIENT_ID) return res.status(503).json({ error: 'Strava not configured' });
 
   const state = randomBytes(16).toString('hex');
-  res.cookie(STATE_COOKIE, state, cookieOptions(STATE_MAX_AGE));
+  res.cookie(STATE_COOKIE, state, { httpOnly: true, sameSite: 'lax', secure: IS_PROD, maxAge: STATE_MAX_AGE });
 
   const redirectUri = `${API_BASE}/auth/strava/callback`;
   const url =
@@ -131,12 +132,12 @@ router.get('/strava/callback', async (req, res) => {
 
     // Issue JWT
     const token = jwt.sign(
-      { userId: user.id, athleteId: user.strava_athlete_id, name: user.name },
+      { userId: user.id }, // minimal claims: the token is readable by anyone holding it
       JWT_SECRET,
       { expiresIn: '30d' }
     );
 
-    res.cookie('pahina_session', token, cookieOptions(SESSION_MAX_AGE));
+    res.cookie('pahina_session', token, { httpOnly: true, sameSite: 'lax', secure: IS_PROD, maxAge: SESSION_MAX_AGE });
     res.redirect(`${FRONTEND_URL}/profile?auth=success`);
   } catch (err) {
     console.error('Auth callback error:', err.message);
