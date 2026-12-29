@@ -71,12 +71,21 @@ export default function Home() {
               Go to your workouts
             </Link>
           ) : (
-            <a
-              href={`${API}/auth/strava`}
-              className="inline-flex items-center gap-2 bg-orange-500 hover:bg-orange-600 text-white font-semibold px-5 py-3 rounded-2xl transition-colors touch-manipulation"
-            >
-              Connect with Strava
-            </a>
+            <div className="space-y-2">
+              <a
+                href={`${API}/auth/strava`}
+                className="inline-flex items-center gap-2 bg-orange-500 hover:bg-orange-600 text-white font-semibold px-5 py-3 rounded-2xl transition-colors touch-manipulation"
+              >
+                Connect with Strava
+              </a>
+              <p className="text-xs text-gray-500">
+                Seats are limited during the alpha. No seat yet?{' '}
+                <a href={REQUEST_ACCESS_URL} target="_blank" rel="noopener noreferrer" className="text-orange-600 dark:text-orange-400 hover:underline">
+                  Request access
+                </a>
+                .
+              </p>
+            </div>
           )}
         </section>
 
