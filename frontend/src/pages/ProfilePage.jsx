@@ -5,6 +5,24 @@ import Header from '../components/Header.jsx';
 
 const API = import.meta.env.VITE_API_BASE ?? '';
 
+function Toggle({ checked, onChange, disabled, label }) {
+  return (
+    <button
+      onClick={onChange}
+      disabled={disabled}
+      className={`relative flex-shrink-0 w-11 h-6 rounded-full transition-colors touch-manipulation ${
+        checked ? 'bg-orange-500' : 'bg-gray-200 dark:bg-gray-700'
+      }`}
+      aria-label={label}
+      aria-pressed={checked}
+    >
+      <span className={`absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full shadow transition-transform ${
+        checked ? 'translate-x-5' : 'translate-x-0'
+      }`} />
+    </button>
+  );
+}
+
 function WorkoutRow({ w }) {
   const [open, setOpen] = useState(false);
   const date = w.started_at ? new Date(w.started_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : '';
@@ -13,7 +31,7 @@ function WorkoutRow({ w }) {
       <button onClick={() => setOpen((o) => !o)} className="w-full flex items-center gap-3 text-left touch-manipulation">
         <div className="flex-1 min-w-0">
           <p className="text-sm font-medium text-gray-900 dark:text-gray-100 truncate">{w.name}</p>
-          <p className="text-xs text-gray-500">{date} · {w.lap_count} laps</p>
+          <p className="text-xs text-gray-500">{date} · {w.title_written ? `titled ${w.title_written}` : `${w.lap_count} laps`}</p>
         </div>
         <span className="text-xs text-orange-500">{open ? 'Hide' : 'Splits'}</span>
       </button>
@@ -44,7 +62,7 @@ export default function ProfilePage() {
     if (user) loadWorkouts();
   }, [user, loading, navigate, loadWorkouts]);
 
-  async function toggleAuto() {
+  async function togglePref(key) {
     if (toggling) return;
     setToggling(true);
     try {
@@ -52,10 +70,10 @@ export default function ProfilePage() {
         method: 'PATCH',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ auto_describe: !user.auto_describe }),
+        body: JSON.stringify({ [key]: !user[key] }),
       });
       const data = await res.json();
-      if (data.user) setUser((u) => ({ ...u, auto_describe: data.user.auto_describe }));
+      if (data.user) setUser((u) => ({ ...u, [key]: data.user[key] }));
     } finally {
       setToggling(false);
     }
@@ -104,24 +122,25 @@ export default function ProfilePage() {
         <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 divide-y divide-gray-100 dark:divide-gray-800">
           <div className="p-5 flex items-start gap-4">
             <div className="flex-1">
-              <p className="text-sm font-medium text-gray-900 dark:text-gray-100">Auto-update workouts</p>
+              <p className="text-sm font-medium text-gray-900 dark:text-gray-100">Add splits to description</p>
               <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
                 When a run is labeled Workout, add its lap splits to the Strava description. Your own
                 description text is never touched.
               </p>
             </div>
-            <button
-              onClick={toggleAuto}
-              disabled={toggling}
-              className={`relative flex-shrink-0 w-11 h-6 rounded-full transition-colors touch-manipulation ${
-                user.auto_describe ? 'bg-orange-500' : 'bg-gray-200 dark:bg-gray-700'
-              }`}
-              aria-label="Toggle auto-update"
-            >
-              <span className={`absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full shadow transition-transform ${
-                user.auto_describe ? 'translate-x-5' : 'translate-x-0'
-              }`} />
-            </button>
+            <Toggle checked={!!user.auto_describe} onChange={() => togglePref('auto_describe')} disabled={toggling} label="Toggle splits in description" />
+          </div>
+          <div className="p-5 flex items-start gap-4">
+            <div className="flex-1">
+              <p className="text-sm font-medium text-gray-900 dark:text-gray-100">Label activity title with workout</p>
+              <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                The app will do its best to write the workout as the title, e.g.{' '}
+                <span className="font-mono">3(4x400)</span>, <span className="font-mono">2x200, 1x800</span> or{' '}
+                <span className="font-mono">20min tempo</span>. It only replaces default titles like "Morning Run" —
+                a title you wrote yourself is left alone.
+              </p>
+            </div>
+            <Toggle checked={!!user.auto_title} onChange={() => togglePref('auto_title')} disabled={toggling} label="Toggle workout title" />
           </div>
           <div className="p-5">
             <button

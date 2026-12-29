@@ -46,13 +46,13 @@ export async function handleEvent({ object_type, aspect_type, owner_id, object_i
 
   const { data: user } = await supabase
     .from('users')
-    .select('id, access_token, refresh_token, token_expires_at, auto_describe')
+    .select('id, access_token, refresh_token, token_expires_at, auto_describe, auto_title')
     .eq('strava_athlete_id', owner_id)
     .single();
 
-  if (!user?.auto_describe) return; // unknown athlete, or auto-update switched off
+  if (!user || (!user.auto_describe && !user.auto_title)) return; // unknown athlete, or everything switched off
 
-  const result = await processActivity(user, object_id);
+  const result = await processActivity(user, object_id, { writeDescription: user.auto_describe });
   console.log(`Activity ${object_id}: ${result.status}`);
 }
 

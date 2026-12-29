@@ -24,7 +24,7 @@ const SYNC_DAYS = 14;
 router.get('/workouts', async (req, res) => {
   const { data, error } = await supabase
     .from('workout_updates')
-    .select('strava_activity_id, name, started_at, lap_count, splits_text, updated_at')
+    .select('strava_activity_id, name, started_at, lap_count, splits_text, title_written, updated_at')
     .eq('user_id', req.user.id)
     .order('started_at', { ascending: false })
     .limit(20);

@@ -1,0 +1,58 @@
+import { describe, it, expect } from 'vitest';
+import { buildWorkoutTitle as title, isGenericTitle } from '../lib/title.js';
+
+const MI = 1609.344;
+const lap = (distance, elapsed_time) => ({ distance, elapsed_time, moving_time: elapsed_time });
+const set = (n, rep = 400, t = 72) =>
+  Array.from({ length: n }).flatMap(() => [lap(rep, t), lap(200, 90)]).slice(0, -1);
+
+describe('buildWorkoutTitle', () => {
+  it('straight reps → 8x400', () => {
+    expect(title([lap(MI, 560), ...set(8), lap(MI, 560)])).toBe('8x400');
+  });
+
+  it('identical sets separated by longer recoveries → 3(4x400)', () => {
+    const laps = [lap(MI * 2, 960), ...set(4), lap(200, 200), ...set(4), lap(200, 200), ...set(4), lap(MI, 560)];
+    expect(title(laps)).toBe('3(4x400)');
+  });
+
+  it('mixed distances → 2x200, 1x800', () => {
+    const laps = [lap(200, 35), lap(200, 90), lap(200, 35), lap(200, 90), lap(800, 150), lap(200, 90), lap(MI, 560)];
+    expect(title(laps)).toBe('2x200, 1x800');
+  });
+
+  it('single long time-based lap → 20min tempo', () => {
+    expect(title([lap(MI * 1.5, 720), lap(MI * 3.04, 1200), lap(MI, 600)])).toBe('20min tempo');
+  });
+
+  it('tempo recorded alone (warm-up/cool-down separate)', () => {
+    expect(title([lap(MI * 3.04, 1200)])).toBe('20min tempo');
+  });
+
+  it('tempo from a manual lap press gets close-enough minutes', () => {
+    expect(title([lap(MI * 3.3, 1207)])).toBe('20min tempo');
+  });
+
+  it('timed reps (hill sprints) → 6x30s', () => {
+    const laps = [lap(MI, 600), ...[0, 1, 2, 3, 4, 5].flatMap((i) => [lap(260, 29 + (i % 3)), lap(300, 150)]).slice(0, -1), lap(MI, 620)];
+    expect(title(laps)).toBe('6x30s');
+  });
+
+  it('mile repeats use mi', () => {
+    expect(title([lap(MI, 330), lap(400, 120), lap(MI, 328), lap(400, 120), lap(MI, 331)])).toBe('3x1mi');
+  });
+
+  it('returns null with nothing usable, or when too long', () => {
+    expect(title(undefined)).toBeNull();
+    expect(title([lap(0, 0)])).toBeNull();
+    const messy = Array.from({ length: 30 }, (_, i) => lap(100 + i * 37, 30 + i * 3));
+    expect(title(messy)).toBeNull();
+  });
+});
+
+describe('isGenericTitle', () => {
+  it.each(['Morning Run', 'Lunch Run', 'Evening Trail Run', 'Afternoon Run', 'Night Run', 'Workout', '', null])(
+    'treats %j as generic', (n) => expect(isGenericTitle(n)).toBe(true));
+  it.each(['Tuesday track', 'Workout at the track', 'Boston long run', '3(4x400)'])(
+    'treats %j as human-written', (n) => expect(isGenericTitle(n)).toBe(false));
+});

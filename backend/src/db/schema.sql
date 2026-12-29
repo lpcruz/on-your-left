@@ -17,6 +17,8 @@ CREATE TABLE IF NOT EXISTS users (
   scope             TEXT,
   -- When true, new/updated workout runs get splits written to Strava automatically.
   auto_describe     BOOLEAN NOT NULL DEFAULT true,
+  -- When true, also replace default titles ("Morning Run") with e.g. "3(4x400)".
+  auto_title        BOOLEAN NOT NULL DEFAULT false,
   created_at        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   last_login_at     TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -30,9 +32,14 @@ CREATE TABLE IF NOT EXISTS workout_updates (
   started_at         TIMESTAMPTZ,
   lap_count          INTEGER,
   splits_text        TEXT,
+  title_written      TEXT,   -- last title we set, so we never overwrite a title you typed
   created_at         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at         TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
 CREATE INDEX IF NOT EXISTS idx_workout_updates_user_started
   ON workout_updates (user_id, started_at DESC);
+
+-- Upgrading an existing database (no-ops on a fresh one):
+ALTER TABLE users ADD COLUMN IF NOT EXISTS auto_title BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE workout_updates ADD COLUMN IF NOT EXISTS title_written TEXT;

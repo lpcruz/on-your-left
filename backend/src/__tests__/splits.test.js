@@ -38,9 +38,10 @@ describe('formatting', () => {
 
 describe('interval workout', () => {
   const text = buildSplitsBlock(intervals());
-  it('is one line of times grouped by distance', () => {
-    expect(text).toBe('⏱ 400m: 1:12, 1:11, 1:13, 1:12, 1:10, 1:09');
+  it('has no emoji and is one line of times grouped by distance', () => {
+    expect(text).toBe('Splits: 400m 1:12, 1:11, 1:13, 1:12, 1:10, 1:09');
     expect(text).not.toContain('\n');
+    expect(text).not.toMatch(/\p{Extended_Pictographic}/u);
   });
   it('leaves out warm-up, cool-down and recovery laps', () => {
     expect(text).not.toMatch(/200m|8:00|9:20|rec|rest/);
@@ -50,26 +51,26 @@ describe('interval workout', () => {
 describe('ladder', () => {
   it('separates groups with |', () => {
     const text = buildSplitsBlock([lap(400, 70), lap(200, 90), lap(800, 150), lap(200, 90), lap(800, 148), lap(200, 90), lap(MI, 560)]);
-    expect(text).toBe('⏱ 400m: 1:10 | 800m: 2:30, 2:28');
+    expect(text).toBe('Splits: 400m 1:10 | 800m 2:30, 2:28');
   });
 });
 
 describe('time-based tempo', () => {
   it('shows time @ average mile pace', () => {
-    expect(buildSplitsBlock([lap(MI * 1.5, 720), lap(MI * 3.04, 1200), lap(MI, 600)])).toBe('⏱ 20:00 @ 6:35/mi');
+    expect(buildSplitsBlock([lap(MI * 1.5, 720), lap(MI * 3.04, 1200), lap(MI, 600)])).toBe('Splits: 20:00 @ 6:35/mi');
   });
   it('works when warm-up/cool-down were recorded separately (single lap)', () => {
-    expect(buildSplitsBlock([lap(MI * 3.04, 1200)])).toBe('⏱ 20:00 @ 6:35/mi');
+    expect(buildSplitsBlock([lap(MI * 3.04, 1200)])).toBe('Splits: 20:00 @ 6:35/mi');
   });
   it('still reads as time-based when distance lands near a standard (5k)', () => {
-    expect(buildSplitsBlock([lap(MI, 560), lap(5000, 1200), lap(MI, 600)])).toBe('⏱ 20:00 @ 6:26/mi');
+    expect(buildSplitsBlock([lap(MI, 560), lap(5000, 1200), lap(MI, 600)])).toBe('Splits: 20:00 @ 6:26/mi');
   });
 });
 
 describe('fartlek / hill sprints at non-standard distances', () => {
   it('lists each lap as time @ pace', () => {
     const text = buildSplitsBlock([lap(MI, 600), lap(260, 60), lap(300, 150), lap(270, 62), lap(300, 150), lap(MI, 620)]);
-    expect(text).toBe('⏱ 1:00 @ 6:11/mi, 1:02 @ 6:10/mi');
+    expect(text).toBe('Splits: 1:00 @ 6:11/mi, 1:02 @ 6:10/mi');
   });
 });
 
@@ -90,7 +91,7 @@ describe('edge cases', () => {
 });
 
 describe('mergeIntoDescription', () => {
-  const line = '⏱ 400m: 1:12, 1:11';
+  const line = 'Splits: 400m 1:12, 1:11';
   it('appends after existing text', () => {
     expect(mergeIntoDescription('felt great', line)).toBe(`felt great\n\n${line}`);
   });
@@ -98,7 +99,7 @@ describe('mergeIntoDescription', () => {
     expect(mergeIntoDescription(null, line)).toBe(line);
   });
   it('replaces a previous line in place, keeping user text on both sides', () => {
-    const old = 'before\n⏱ 400m: 1:20\nafter $& text';
+    const old = 'before\nSplits: 400m 1:20\nafter $& text';
     expect(mergeIntoDescription(old, line)).toBe(`before\n${line}\nafter $& text`);
   });
   it('replaces the old multi-line block from earlier versions', () => {

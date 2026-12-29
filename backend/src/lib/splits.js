@@ -3,9 +3,9 @@
  *
  * Pure functions only — no I/O — so the formatting rules are easy to test.
  *
- *   ⏱ 400m: 1:12, 1:11, 1:13 | 800m: 2:30, 2:28
- *   ⏱ 20:00 @ 6:35/mi
- *   ⏱ 0:28 @ 3:50/mi, 0:29 @ 3:55/mi
+ *   Splits: 400m 1:12, 1:11, 1:13 | 800m 2:30, 2:28
+ *   Splits: 20:00 @ 6:35/mi
+ *   Splits: 0:28 @ 3:50/mi, 0:29 @ 3:55/mi
  *
  * - Laps near a standard rep distance (200m, 400m, 1k, mile…) show just the
  *   times, grouped by distance.
@@ -20,7 +20,7 @@
 export const METERS_PER_MILE = 1609.344;
 
 /** Every line we write starts with this, which is how we find it again. */
-export const LINE_PREFIX = '⏱ ';
+export const LINE_PREFIX = 'Splits: ';
 
 // Multi-line block written by earlier versions; still recognised so it gets replaced.
 const LEGACY_START = '⏱ WORKOUT SPLITS';
@@ -165,7 +165,7 @@ export function buildSplitsBlock(rawLaps) {
     else groups.push({ key, items: [item] });
   }
 
-  const parts = groups.map((g) => (g.key ? `${g.key}: ${g.items.join(', ')}` : g.items.join(', ')));
+  const parts = groups.map((g) => (g.key ? `${g.key} ${g.items.join(', ')}` : g.items.join(', ')));
   let text = LINE_PREFIX + parts.join(' | ');
 
   if (text.length > MAX_BLOCK_CHARS) {
