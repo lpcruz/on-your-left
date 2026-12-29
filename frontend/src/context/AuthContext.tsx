@@ -1,15 +1,25 @@
 import { createContext, useContext, useEffect, useState } from 'react';
+import type { Dispatch, ReactNode, SetStateAction } from 'react';
+import type { User } from '../types';
 
-const AuthContext = createContext(null);
+interface Auth {
+  user: User | null | undefined;
+  setUser: Dispatch<SetStateAction<User | null | undefined>>;
+  logout: () => Promise<void>;
+  disconnect: () => Promise<boolean>;
+  loading: boolean;
+}
+
+const AuthContext = createContext<Auth | null>(null);
 
 const API = import.meta.env.VITE_API_BASE ?? '';
 
-export function AuthProvider({ children }) {
-  const [user, setUser] = useState(undefined); // undefined = loading, null = logged out
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [user, setUser] = useState<User | null | undefined>(undefined); // undefined = loading, null = logged out
 
   useEffect(() => {
     fetch(`${API}/auth/me`, { credentials: 'include' })
-      .then((r) => r.json())
+      .then((r) => r.json() as Promise<{ user?: User | null }>)
       .then(({ user }) => setUser(user ?? null))
       .catch(() => setUser(null));
   }, []);
@@ -33,6 +43,8 @@ export function AuthProvider({ children }) {
   );
 }
 
-export function useAuth() {
-  return useContext(AuthContext);
+export function useAuth(): Auth {
+  const ctx = useContext(AuthContext);
+  if (!ctx) throw new Error('useAuth must be used inside <AuthProvider>');
+  return ctx;
 }

@@ -1,11 +1,12 @@
 import { createContext, useContext } from 'react';
+import type { Theme } from './hooks/useTheme';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
-import { useTheme } from './hooks/useTheme.js';
-import { AuthProvider } from './context/AuthContext.jsx';
-import Home from './pages/Home.jsx';
-import ProfilePage from './pages/ProfilePage.jsx';
+import { useTheme } from './hooks/useTheme';
+import { AuthProvider } from './context/AuthContext';
+import Home from './pages/Home';
+import ProfilePage from './pages/ProfilePage';
 
-export const ThemeContext = createContext({ theme: 'dark', toggle: () => {}, isDark: true });
+export const ThemeContext = createContext<Theme>({ theme: 'dark', toggle: () => {}, isDark: true });
 export const useThemeContext = () => useContext(ThemeContext);
 
 export default function App() {

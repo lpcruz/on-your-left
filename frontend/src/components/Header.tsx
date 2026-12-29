@@ -1,8 +1,9 @@
 import { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useThemeContext } from '../App.jsx';
-import { useAuth } from '../context/AuthContext.jsx';
-import { DISCONNECT_CONFIRM } from '../lib/disconnect.js';
+import { useThemeContext } from '../App';
+import { useAuth } from '../context/AuthContext';
+import type { User } from '../types';
+import { DISCONNECT_CONFIRM } from '../lib/disconnect';
 
 function SunIcon() {
   return (
@@ -22,14 +23,20 @@ function MoonIcon() {
   );
 }
 
-function UserMenu({ user, logout, disconnect }) {
+interface UserMenuProps {
+  user: User;
+  logout: () => Promise<void>;
+  disconnect: () => Promise<boolean>;
+}
+
+function UserMenu({ user, logout, disconnect }: UserMenuProps) {
   const [open, setOpen] = useState(false);
-  const ref = useRef(null);
+  const ref = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
 
   useEffect(() => {
-    function handleClick(e) {
-      if (ref.current && !ref.current.contains(e.target)) setOpen(false);
+    function handleClick(e: MouseEvent) {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
     }
     document.addEventListener('mousedown', handleClick);
     return () => document.removeEventListener('mousedown', handleClick);
@@ -87,7 +94,7 @@ function UserMenu({ user, logout, disconnect }) {
   );
 }
 
-export default function Header({ title, showBack = false }) {
+export default function Header({ title, showBack = false }: { title?: string; showBack?: boolean }) {
   const navigate = useNavigate();
   const { isDark, toggle } = useThemeContext();
   const { user, logout, disconnect } = useAuth();

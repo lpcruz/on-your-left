@@ -1,6 +1,6 @@
 import { Navigate, useSearchParams } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext.jsx';
-import Header from '../components/Header.jsx';
+import { useAuth } from '../context/AuthContext';
+import Header from '../components/Header';
 
 const API = import.meta.env.VITE_API_BASE ?? '';
 
@@ -13,7 +13,7 @@ const SAMPLES = [
 export default function Home() {
   const { user, loading } = useAuth();
   const [params] = useSearchParams();
-  const authError = ['denied', 'error'].includes(params.get('auth'));
+  const authError = ['denied', 'error'].includes(params.get('auth') ?? '');
 
   if (!loading && user) return <Navigate to="/profile" replace />;
 
