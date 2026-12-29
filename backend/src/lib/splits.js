@@ -7,8 +7,8 @@
  *   Splits: 20:00 @ 6:35/mi
  *   Splits: 0:28 @ 3:50/mi, 0:29 @ 3:55/mi
  *
- * - Laps near a standard rep distance (200m, 400m, 1k, mile…) show just the
- *   times, grouped by distance.
+ * - Laps near a standard rep distance (200m, 400m, 1k…) show just the times,
+ *   grouped by distance. Mile laps are bare numbers ("Splits: 7:30, 7:15").
  * - Any other lap (tempo for time, hill sprint, fartlek) shows time @ average
  *   mile pace.
  * - Warm-up, cool-down and recovery laps are left out. Many athletes record
@@ -189,7 +189,10 @@ export function buildSplitsBlock(rawLaps) {
     else groups.push({ key, items: [item] });
   }
 
-  const parts = groups.map((g) => (g.key ? `${g.key} ${g.items.join(', ')}` : g.items.join(', ')));
+  // Mile laps are the default unit, so they're just numbers; other rep distances keep their label.
+  const parts = groups.map((g) =>
+    g.key && g.key !== '1 mi' ? `${g.key} ${g.items.join(', ')}` : g.items.join(', ')
+  );
   let text = LINE_PREFIX + parts.join(' | ');
 
   if (text.length > MAX_BLOCK_CHARS) {
