@@ -62,7 +62,7 @@ export async function handleEvent({ object_type, aspect_type, owner_id, object_i
   if (object_type === 'athlete' && updates?.authorized === 'false') {
     if (owner === null) return;
     await supabase.from('users').delete().eq('strava_athlete_id', owner);
-    console.log('Athlete revoked access — removed', owner);
+    console.log('Athlete revoked access — removed');
     return;
   }
 
@@ -78,7 +78,7 @@ export async function handleEvent({ object_type, aspect_type, owner_id, object_i
   if (!user || (!user.auto_describe && !user.auto_title)) return; // unknown athlete, or everything switched off
 
   const result = await processActivity(user, object, { writeDescription: user.auto_describe });
-  console.log('Activity processed', object, result.status);
+  console.log('Activity processed for user', user.id, result.status); // our own DB id, never the request's
 }
 
 export default router;
