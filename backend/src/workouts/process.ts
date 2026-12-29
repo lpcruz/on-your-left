@@ -30,6 +30,19 @@ async function record(user: TokenUser, activity: StravaActivity, fields: Record<
   if (error) console.warn(`workout_updates upsert failed for ${activity.id}:`, error.message);
 }
 
+/**
+ * The "show change from previous rep" preference. Read on its own (not in the shared user
+ * selects) so a database that hasn't had the column added yet just means "off", not errors.
+ */
+async function wantsChanges(userId: TokenUser['id']): Promise<boolean> {
+  const { data, error } = await supabase
+    .from('users')
+    .select('show_changes')
+    .eq('id', userId)
+    .maybeSingle<{ show_changes: boolean | null }>();
+  return !error && data?.show_changes === true;
+}
+
 async function titleWrittenByUs(activityId: number): Promise<string | null> {
   const { data } = await supabase
     .from('workout_updates')
@@ -56,7 +69,7 @@ export async function processActivity(
 
   if (!isWorkoutRun(activity)) return { status: 'skipped-not-workout' };
 
-  const block = buildSplitsBlock(activity.laps);
+  const block = buildSplitsBlock(activity.laps, { showChanges: await wantsChanges(user.id) });
   if (!block) return { status: 'skipped-no-laps' };
 
   const title = buildWorkoutTitle(activity.laps);

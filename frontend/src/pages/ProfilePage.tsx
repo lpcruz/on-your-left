@@ -317,6 +317,17 @@ export default function ProfilePage() {
             </div>
             <Toggle checked={!!user.auto_title} onChange={() => togglePref('auto_title')} disabled={toggling} label="Toggle workout title" />
           </div>
+          <div className="p-5 flex items-start gap-4">
+            <div className="flex-1">
+              <p className="text-sm font-medium text-gray-900 dark:text-gray-100">Show change from the previous rep</p>
+              <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                Adds how much each rep moved from the one before, e.g.{' '}
+                <span className="font-mono">36, 37 (↑1s), 35 (↓2s)</span>. ↑ means the time went up (slower), ↓ means
+                faster. Only compares matching reps, never a tempo against a sprint.
+              </p>
+            </div>
+            <Toggle checked={!!user.show_changes} onChange={() => togglePref('show_changes')} disabled={toggling} label="Toggle change from previous rep" />
+          </div>
           <div className="p-5">
             <button
               onClick={syncNow}

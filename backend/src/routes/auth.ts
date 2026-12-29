@@ -184,7 +184,14 @@ router.get('/me', async (req, res) => {
 
     if (error || !user) return res.status(401).json({ user: null });
 
-    res.json({ user });
+    // Separate query so this keeps working before the show_changes column has been added.
+    const { data: extra, error: extraErr } = await supabase
+      .from('users')
+      .select('show_changes')
+      .eq('id', payload.userId)
+      .maybeSingle<{ show_changes: boolean | null }>();
+
+    res.json({ user: { ...user, show_changes: !extraErr && extra?.show_changes === true } });
   } catch {
     res.status(401).json({ user: null });
   }
@@ -217,7 +224,7 @@ router.patch('/preferences', async (req, res) => {
   try {
     const payload = jwt.verify(token, JWT_SECRET) as SessionPayload;
     const updates: Record<string, boolean> = {};
-    for (const key of ['auto_describe', 'auto_title']) {
+    for (const key of ['auto_describe', 'auto_title', 'show_changes']) {
       if (key in req.body) {
         if (typeof req.body[key] !== 'boolean') return res.status(400).json({ error: `${key} must be a boolean` });
         updates[key] = req.body[key];
@@ -229,7 +236,7 @@ router.patch('/preferences', async (req, res) => {
       .from('users')
       .update(updates)
       .eq('id', payload.userId)
-      .select('id, auto_describe, auto_title')
+      .select('id, auto_describe, auto_title, show_changes')
       .single();
 
     if (error) return res.status(500).json({ error: error.message });
