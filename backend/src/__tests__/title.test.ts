@@ -50,6 +50,14 @@ describe('buildWorkoutTitle', () => {
   });
 });
 
+describe('stray slivers', () => {
+  it('5 x mile with a 2-second leftover lap → 5x1mi, not "5x1mi, 1x0s"', () => {
+    const rep = (s: number) => [lap(MI, s), lap(400, 170)];
+    const laps = [lap(MI * 2, 1080), ...[367, 369, 371, 369].flatMap(rep), lap(MI, 357), lap(14, 2)];
+    expect(title(laps)).toBe('5x1mi');
+  });
+});
+
 describe('timed reps', () => {
   const MIL = 1609.344;
   it('real hill session (41s, 40s, 43s, 41s reps; one lands on 196m) → 4x40s, cool-down ignored', () => {

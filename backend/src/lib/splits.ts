@@ -161,9 +161,15 @@ function isSmoothProgression(laps: Lap[]): boolean {
  * Laps >20% slower than the typical "work" pace are treated as non-work:
  * a leading run is warm-up, a trailing run is cool-down, the rest are recoveries.
  */
+// A lap this small isn't a rep: it's the sliver left when the watch is stopped just after an
+// autolap (a few metres, a couple of seconds), or a double press of the lap button. Real efforts
+// are longer — even a 100m sprint takes ~12s and covers well over 40m.
+const MIN_LAP_METERS = 40;
+const MIN_LAP_SECONDS = 8;
+
 export function classifyLaps(rawLaps: StravaLap[]): Lap[] {
   const laps: Lap[] = rawLaps
-    .filter((l) => (l.distance ?? 0) > 0 && (l.elapsed_time ?? 0) > 0)
+    .filter((l) => (l.distance ?? 0) >= MIN_LAP_METERS && (l.elapsed_time ?? 0) >= MIN_LAP_SECONDS)
     .map((l): Lap => {
       const seconds = l.elapsed_time!;
       const distance = l.distance!;

@@ -276,6 +276,25 @@ describe('change from the previous rep', () => {
   });
 });
 
+describe('stray slivers (GPS remainder / double lap press)', () => {
+  // 5 x mile: warm-up, five 6:0x miles with jogs, cool-down, then a 2-second sliver when the watch stopped
+  const fiveMiles = [lap(MI * 2, 1080), ...[367, 369, 371, 369, 357].flatMap((t) => [lap(MI, t), lap(400, 170)]), lap(MI, 560)];
+  it('ignores a 2-second leftover lap after the last rep', () => {
+    const withSliver = [...fiveMiles.slice(0, 11), lap(14, 2)]; // ends on the 5th mile, then the sliver
+    expect(buildSplitsBlock(withSliver)).toBe('6:07, 6:09, 6:11, 6:09, 5:57');
+  });
+  it('ignores one anywhere, including a double press between reps', () => {
+    const laps = [lap(MI, 367), lap(3, 1), lap(MI, 369), lap(400, 170), lap(MI, 371)];
+    expect(buildSplitsBlock(laps)).toBe('6:07, 6:09, 6:11');
+  });
+  it('still counts genuinely short efforts (100m sprint, 12s)', () => {
+    expect(buildSplitsBlock([lap(100, 13), lap(300, 120), lap(100, 12), lap(300, 120), lap(100, 13)])).toBe('13, 12, 13');
+  });
+  it('a lone sliver leaves nothing to report', () => {
+    expect(buildSplitsBlock([lap(14, 2)])).toBeNull();
+  });
+});
+
 describe('mergeIntoDescription', () => {
   const line = '1:12, 1:11';
   it('appends after existing text', () => {
