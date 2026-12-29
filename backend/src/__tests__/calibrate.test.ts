@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { calibrateRep, timeAtDistance } from '../lib/calibrate.ts';
+import { calibrateLaps, calibrateRep, needsCalibration, timeAtDistance } from '../lib/calibrate.ts';
 import type { Streams } from '../types.ts';
 
 /** 1 Hz streams: jog at 3 m/s, then `distance` metres at `pace` m/s, then jog again. */
@@ -95,5 +95,34 @@ describe('calibrateRep', () => {
     expect(calibrateRep({ time: [], distance: [] }, 0, 1, 400)).toBeNull();
     const still = { time: Array.from({ length: 60 }, (_, i) => i), distance: Array(60).fill(0) };
     expect(calibrateRep(still, 10, 50, 400)).toBeNull();
+  });
+});
+
+describe('calibrateLaps', () => {
+  const s = session(400, 6);
+  const trueTime = Math.round(400 / 6);
+  const lateStart = s.effortStart + 5;
+  const sloppy = { distance: s.distance[s.effortEnd + 3]! - s.distance[lateStart]!, elapsed_time: s.effortEnd + 3 - lateStart, moving_time: s.effortEnd + 3 - lateStart, start_index: lateStart, end_index: s.effortEnd + 3 };
+
+  it('restates a late-lapped rep as exactly the standard distance in its true time', () => {
+    expect(needsCalibration([sloppy])).toBe(true);
+    const [fixed] = calibrateLaps([sloppy], s);
+    expect(fixed!.distance).toBe(400);
+    expect(Math.abs(fixed!.elapsed_time! - trueTime)).toBeLessThanOrEqual(1);
+    expect(sloppy.distance).toBeLessThan(400); // input untouched
+  });
+
+  it('leaves well-lapped reps, timed efforts, long laps and laps without indices alone', () => {
+    const good = { distance: 400, elapsed_time: 67, moving_time: 67, start_index: s.effortStart, end_index: s.effortEnd };
+    expect(needsCalibration([good])).toBe(false);
+    expect(needsCalibration([{ ...sloppy, elapsed_time: 90 }])).toBe(false);
+    expect(needsCalibration([{ ...sloppy, distance: 1500, elapsed_time: 400 }])).toBe(false);
+    expect(needsCalibration([{ ...sloppy, start_index: undefined }])).toBe(false);
+    expect(calibrateLaps([good], s)).toEqual([good]);
+  });
+
+  it('keeps the lap as is when the correction is large or confidence is low', () => {
+    const wrong = { ...sloppy, elapsed_time: 30 }; // claims 30s; the stream says ~67s
+    expect(calibrateLaps([wrong], s)).toEqual([wrong]);
   });
 });

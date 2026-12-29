@@ -331,6 +331,17 @@ export default function ProfilePage() {
             </div>
             <Toggle checked={!!user.show_changes} onChange={() => togglePref('show_changes')} disabled={toggling} label="Toggle change from previous rep" />
           </div>
+          <div className="p-5 flex items-start gap-4">
+            <div className="flex-1">
+              <p className="text-sm font-medium text-gray-900 dark:text-gray-100">Fix reps I lapped late</p>
+              <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                If you hit the lap button a few seconds late or early on a track rep, the lap reads short (a 400 shows as
+                370m). This uses the run's GPS to time exactly 400m instead. It only changes a rep when the correction is
+                confident, and it's accurate to a second or two, so it fixes sloppy laps rather than adding precision.
+              </p>
+            </div>
+            <Toggle checked={!!user.calibrate_reps} onChange={() => togglePref('calibrate_reps')} disabled={toggling} label="Toggle fixing late-lapped reps" />
+          </div>
           {prefError && (
             <p className="px-5 py-3 text-xs text-red-500">Couldn't save that setting: {prefError}</p>
           )}

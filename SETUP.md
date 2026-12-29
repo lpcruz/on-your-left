@@ -15,6 +15,7 @@ npm install && npm install --prefix backend && npm install --prefix frontend
 npm run db:setup     # prints schema.sql for the Supabase SQL editor, then verifies tables
 ```
 The "show change from previous rep" setting needs one column — run `ALTER TABLE users ADD COLUMN IF NOT EXISTS show_changes BOOLEAN NOT NULL DEFAULT false;` (it's at the bottom of `schema.sql`). Until you do, the app works as before and that toggle just won't save.
+The "fix reps I lapped late" setting needs one more: `ALTER TABLE users ADD COLUMN IF NOT EXISTS calibrate_reps BOOLEAN NOT NULL DEFAULT false;`.
 
 Upgrading the old crowd tracker? Also run `backend/src/db/migrations/002_from_crowd_tracker.sql` (drops the old tables).
 

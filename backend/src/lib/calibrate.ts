@@ -16,7 +16,8 @@
  *
  * Pure functions, no I/O.
  */
-import type { Streams } from '../types.ts';
+import type { Streams, StravaLap } from '../types.ts';
+import { nearestStandardDistance } from './splits.ts';
 
 export interface Calibration {
   /** Best estimate of the time to cover exactly `target` metres, in seconds. */
@@ -117,4 +118,42 @@ export function calibrateRep(s: Streams, startIndex: number, endIndex: number, t
     endAnchored,
     effortMeters,
   };
+}
+
+// ── Applying it to a whole activity ─────────────────────────────────────────────
+
+const CANDIDATE_TOLERANCE = 0.15; // a lap this close to a standard distance may be a late/early press
+const MIN_OFF = 0.015; // closer than this the lap is fine as is
+const MAX_STD_METERS = 1700; // track reps; a mile+ is pace work and the lap button is rarely the problem
+const MAX_TIME_CHANGE = 0.15; // never move a rep's time by more than this
+
+/** The standard distance a lap was probably meant to be, if it's visibly off and worth checking. */
+function intendedDistance(lap: StravaLap) {
+  const meters = lap.distance ?? 0;
+  const time = lap.elapsed_time ?? 0;
+  if (lap.start_index === undefined || lap.end_index === undefined || meters <= 0 || time < 15) return null;
+  const std = nearestStandardDistance(meters, CANDIDATE_TOLERANCE);
+  if (!std || std.m > MAX_STD_METERS || Math.abs(meters - std.m) / std.m < MIN_OFF) return null;
+  // A lap of exactly 45s/1:30/2:00… is a timed effort, not a distance rep that happens to be near one.
+  if (time >= 45 && time % 15 === 0) return null;
+  return std;
+}
+
+export const needsCalibration = (laps: StravaLap[]) => laps.some((l) => intendedDistance(l) !== null);
+
+/**
+ * Returns the laps with each visibly-sloppy standard-distance rep restated as exactly that distance
+ * in its stream-derived time. Only high-confidence results that move the time by ≤15% are applied;
+ * everything else is returned untouched. Never mutates its input.
+ */
+export function calibrateLaps(laps: StravaLap[], streams: Streams): StravaLap[] {
+  return laps.map((lap) => {
+    const std = intendedDistance(lap);
+    if (!std) return lap;
+    const c = calibrateRep(streams, lap.start_index!, lap.end_index!, std.m);
+    const time = lap.elapsed_time ?? 0;
+    if (!c || c.confidence !== 'high' || Math.abs(c.seconds - time) / time > MAX_TIME_CHANGE) return lap;
+    const seconds = Math.round(c.seconds);
+    return { ...lap, distance: std.m, elapsed_time: seconds, moving_time: seconds };
+  });
 }
