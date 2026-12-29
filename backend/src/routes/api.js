@@ -20,6 +20,12 @@ const router = Router();
 router.use(rateLimit({ windowMs: 60_000, limit: 30, standardHeaders: true, legacyHeaders: false }));
 router.use(requireUser);
 
+// The id is interpolated into a Strava API path — digits only, so it can't smuggle in "../".
+router.param('activityId', (req, res, next, id) => {
+  if (/^\d{1,20}$/.test(id)) return next();
+  res.status(400).json({ error: 'Invalid activity id' });
+});
+
 const SYNC_DAYS = 14;
 
 router.get('/workouts', async (req, res) => {

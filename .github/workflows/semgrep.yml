@@ -1,0 +1,23 @@
+name: Semgrep
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  semgrep:
+    name: Semgrep (OSS rules)
+    runs-on: ubuntu-latest
+    container:
+      image: semgrep/semgrep
+    steps:
+      - uses: actions/checkout@v4
+      - name: Scan
+        run: >
+          semgrep scan --error --metrics=off
+          --config p/javascript --config p/nodejs --config p/expressjs
+          --config p/react --config p/jwt --config p/secrets
+          --exclude node_modules --exclude dist --exclude package-lock.json --exclude __tests__
+          backend/src frontend/src

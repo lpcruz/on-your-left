@@ -32,8 +32,20 @@ try {
   process.exit(1);
 }
 
+// Heroku puts exactly one proxy in front of us. Without this, req.ip is the router's IP,
+// so every user shares one rate-limit bucket; with it, req.ip is the real client.
+app.set('trust proxy', 1);
+
 app.use(helmet({
-  contentSecurityPolicy: false, // Vite-built SPA served from the same origin
+  // Report-only for now: check the browser console for violations, then drop reportOnly to enforce.
+  contentSecurityPolicy: {
+    reportOnly: true,
+    useDefaults: true,
+    directives: {
+      imgSrc: ["'self'", 'data:', 'https:'], // Strava profile photos
+      frameAncestors: ["'none'"],
+    },
+  },
 }));
 
 // In production the frontend is served from the same origin — no CORS needed for it.

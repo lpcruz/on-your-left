@@ -12,6 +12,7 @@
  */
 import { Router } from 'express';
 import jwt from 'jsonwebtoken';
+import { randomBytes, timingSafeEqual } from 'crypto';
 import supabase from '../db/client.js';
 import requireUser from '../middleware/requireUser.js';
 import { encryptSecret } from '../lib/crypto.js';
@@ -28,16 +29,29 @@ const API_BASE      = process.env.API_BASE ?? 'http://localhost:3001';
 // Strava requires activity:read_all for webhook-delivered activities
 const SCOPE = 'read,activity:read_all,activity:write';
 
-const COOKIE_OPTS = {
-  httpOnly: true,
-  sameSite: 'lax',
-  secure: process.env.NODE_ENV === 'production',
-  maxAge: 30 * 24 * 60 * 60 * 1000, // 30 days
-};
+// `secure` is off only outside production: browsers refuse Secure cookies on plain-http localhost.
+// Cookie options are written inline at each res.cookie() call so the flags are visible to reviewers and scanners.
+const IS_PROD = process.env.NODE_ENV === 'production';
+// Clearing must use the same attributes the cookie was set with.
+const cookieOptions = (maxAge) => ({ httpOnly: true, sameSite: 'lax', secure: IS_PROD, maxAge });
+const SESSION_MAX_AGE = 30 * 24 * 60 * 60 * 1000; // 30 days
+const STATE_MAX_AGE = 10 * 60 * 1000;
+
+// Login-CSRF protection: a random `state` is bound to this browser by a short-lived cookie
+// and must come back unchanged from Strava, or the callback is rejected.
+const STATE_COOKIE = 'pahina_oauth_state';
+
+function stateMatches(expected, actual) {
+  if (typeof expected !== 'string' || typeof actual !== 'string' || expected.length !== actual.length) return false;
+  return timingSafeEqual(Buffer.from(expected), Buffer.from(actual));
+}
 
 // ── GET /auth/strava ──────────────────────────────────────────────────────────
 router.get('/strava', (req, res) => {
   if (!CLIENT_ID) return res.status(503).json({ error: 'Strava not configured' });
+
+  const state = randomBytes(16).toString('hex');
+  res.cookie(STATE_COOKIE, state, { httpOnly: true, sameSite: 'lax', secure: IS_PROD, maxAge: STATE_MAX_AGE });
 
   const redirectUri = `${API_BASE}/auth/strava/callback`;
   const url =
@@ -46,14 +60,21 @@ router.get('/strava', (req, res) => {
     `&redirect_uri=${encodeURIComponent(redirectUri)}` +
     `&response_type=code` +
     `&approval_prompt=auto` +
-    `&scope=${encodeURIComponent(SCOPE)}`;
+    `&scope=${encodeURIComponent(SCOPE)}` +
+    `&state=${state}`;
 
   res.redirect(url);
 });
 
 // ── GET /auth/strava/callback ─────────────────────────────────────────────────
 router.get('/strava/callback', async (req, res) => {
-  const { code, error, scope } = req.query;
+  const { code, error, scope, state } = req.query;
+
+  const expectedState = req.cookies?.[STATE_COOKIE];
+  res.clearCookie(STATE_COOKIE, cookieOptions(0));
+  if (!stateMatches(expectedState, state)) {
+    return res.redirect(`${FRONTEND_URL}?auth=error`);
+  }
 
   if (error || !code) {
     return res.redirect(`${FRONTEND_URL}?auth=denied`);
@@ -111,12 +132,12 @@ router.get('/strava/callback', async (req, res) => {
 
     // Issue JWT
     const token = jwt.sign(
-      { userId: user.id, athleteId: user.strava_athlete_id, name: user.name },
+      { userId: user.id }, // minimal claims: the token is readable by anyone holding it
       JWT_SECRET,
       { expiresIn: '30d' }
     );
 
-    res.cookie('pahina_session', token, COOKIE_OPTS);
+    res.cookie('pahina_session', token, { httpOnly: true, sameSite: 'lax', secure: IS_PROD, maxAge: SESSION_MAX_AGE });
     res.redirect(`${FRONTEND_URL}/profile?auth=success`);
   } catch (err) {
     console.error('Auth callback error:', err.message);
@@ -148,7 +169,7 @@ router.get('/me', async (req, res) => {
 
 // ── POST /auth/logout ─────────────────────────────────────────────────────────
 router.post('/logout', (req, res) => {
-  res.clearCookie('pahina_session', { ...COOKIE_OPTS, maxAge: 0 });
+  res.clearCookie('pahina_session', cookieOptions(0));
   res.json({ ok: true });
 });
 
@@ -157,7 +178,7 @@ router.post('/logout', (req, res) => {
 router.post('/disconnect', requireUser, async (req, res) => {
   try {
     const { revoked } = await disconnectUser(req.user);
-    res.clearCookie('pahina_session', { ...COOKIE_OPTS, maxAge: 0 });
+    res.clearCookie('pahina_session', cookieOptions(0));
     res.json({ ok: true, revoked });
   } catch (err) {
     console.error('Disconnect failed:', err.message);

@@ -58,3 +58,13 @@ backend/src/workouts/process.js  fetch activity, write description, record
 backend/src/routes/              auth, api, webhook
 frontend/src/pages/              Home (landing), ProfilePage (dashboard)
 ```
+
+## Security scanning
+Runs automatically on every PR and on `main` (all free for a public repo):
+- **CodeQL** (`security-extended` queries) and **Semgrep** (OSS rulesets) in GitHub Actions — Semgrep fails the check on findings
+- **Dependabot** alerts, security updates and weekly version PRs
+- **Secret scanning** with push protection
+
+Run Semgrep locally: `pipx install semgrep`, then
+`semgrep scan --config p/javascript --config p/nodejs --config p/expressjs --config p/react --config p/jwt --config p/secrets backend/src frontend/src`
+and `npm audit --omit=dev` in `backend/` and `frontend/`.

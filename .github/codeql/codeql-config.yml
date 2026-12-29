@@ -1,0 +1,3 @@
+# Tests are never shipped; their mock servers trip rules meant for production code.
+paths-ignore:
+  - backend/src/__tests__
