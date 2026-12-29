@@ -7,7 +7,7 @@ import ReportIssueDialog from '../components/ReportIssueDialog';
 const API = import.meta.env.VITE_API_BASE ?? '';
 
 const SAMPLES = [
-  { label: '8 × 400m intervals — titled 8x400', text: '1:12, 1:11, 1:13, 1:12, 1:10, 1:09, 1:11, 1:10' },
+  { label: '8 × 400m intervals — titled 8x400', text: '72, 71, 73, 72, 70, 69, 71, 70' },
   { label: 'Tempo for time — titled 20min tempo', text: '20:00 @ 6:35/mi' },
   { label: 'Hill sprints — titled 6x30s', text: '30 @ 5:10/mi, 29 @ 5:12/mi, 31 @ 5:08/mi' },
 ];

@@ -10,7 +10,7 @@ Label a run **Workout** on Strava and Project Pahina adds one line of splits to 
 30 @ 5:10/mi, 29 @ 5:12/mi, 31 @ 5:08/mi, 30 @ 5:11/mi
 ```
 
-- The time of each work lap, in order, comma-separated. Under a minute it's bare seconds (`36`); otherwise `m:ss`.
+- The time of each work lap, in order, comma-separated. Under 90 seconds it's bare seconds (`36`, `67`, `84`); from 1:30 it's `m:ss`.
 - **Track reps** (a standard distance — 200m, 400m, 800m, 1k, mile…) show **times only**. Turn on the title toggle if you want the shape (`8x400`) in the title.
 - **Pace work** — tempo for time, hill sprints, fartlek (non-standard distances) — adds **`@ average mile pace`**, since pace is the point.
 - **Hills:** on a steep climb (3%+ grade, from the lap's elevation gain) pace is grade-adjusted and labelled — `30 @ 4:05/mi GAP` — so a 5:36 uphill sprint reads as the mile-pace effort it was. Flat and rolling laps stay raw. Strava only reports a lap's climb, not net change, so downhill efforts aren't adjusted.
