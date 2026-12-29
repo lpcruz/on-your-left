@@ -33,9 +33,13 @@ describe('buildWorkoutTitle', () => {
     expect(title([lap(MI * 3.3, 1207)])).toBe('20min tempo');
   });
 
-  it('timed reps (hill sprints) → 6x30s', () => {
+  it('timed reps (hill sprints) → 6x30s, plus the recovery when it is a clear plan', () => {
     const laps = [lap(MI, 600), ...[0, 1, 2, 3, 4, 5].flatMap((i) => [lap(260, 29 + (i % 3)), lap(300, 150)]).slice(0, -1), lap(MI, 620)];
-    expect(title(laps)).toBe('6x30s');
+    expect(title(laps)).toBe('6x30s on/2:30 off');
+    // a jog back down that varies (78-82s) is not a plan: title stays plain
+    const jogs = [80, 78, 82, 79, 81];
+    const loose = [...[0, 1, 2, 3, 4, 5].flatMap((i) => [lap(260, 29 + (i % 3)), ...(i < 5 ? [lap(jogs[i]! * 2.5, jogs[i]!)] : [])])];
+    expect(title(loose)).toBe('6x30s');
   });
 
   it('mile repeats use mi', () => {
@@ -55,6 +59,32 @@ describe('stray slivers', () => {
     const rep = (s: number) => [lap(MI, s), lap(400, 170)];
     const laps = [lap(MI * 2, 1080), ...[367, 369, 371, 369].flatMap(rep), lap(MI, 357), lap(14, 2)];
     expect(title(laps)).toBe('5x1mi');
+  });
+});
+
+describe('on/off structure', () => {
+  const run = (t: number) => ({ distance: t * 3.9, elapsed_time: t, moving_time: t }); // ~6:50/mi effort
+  const off = (t: number) => ({ distance: t * 2.5, elapsed_time: t, moving_time: t }); // ~10:45/mi recovery
+  it('6 x 2min on, 2min off', () => {
+    expect(title([run(120), off(120), run(120), off(120), run(120), off(120), run(120), off(120), run(120), off(120), run(120)]))
+      .toBe('6x2min on/2min off');
+  });
+  it('recoveries are read from the laps: 90s on / 60s off', () => {
+    expect(title([run(90), off(60), run(90), off(60), run(90), off(60), run(90)])).toBe('4x1:30 on/1min off');
+  });
+  it('a pyramid with a steady recovery: fartlek ..., 1min off', () => {
+    const f = [60, 120, 180, 120, 60].flatMap((t, i) => (i ? [off(60), run(t)] : [run(t)]));
+    expect(title(f)).toBe('fartlek 1min-2min-3min-2min-1min, 1min off');
+  });
+  it('leaves it out when the recoveries are not a clear plan (uneven, or not round)', () => {
+    expect(title([run(120), off(60), run(120), off(150), run(120), off(90), run(120)])).toBe('4x2min');
+    expect(title([run(120), off(70), run(120), off(70), run(120), off(70), run(120)])).toBe('4x2min');
+  });
+  it('needs three efforts (two recoveries) before calling it a pattern', () => {
+    expect(title([run(120), off(120), run(120)])).toBe('2x2min');
+  });
+  it('never applies to distance reps', () => {
+    expect(title([lap(400, 72), off(120), lap(400, 71), off(120), lap(400, 73), off(120), lap(400, 72)])).toBe('4x400');
   });
 });
 
