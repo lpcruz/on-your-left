@@ -20,6 +20,7 @@ CREATE TABLE IF NOT EXISTS users (
   -- When true, also replace default titles ("Morning Run") with e.g. "3(4x400)".
   auto_title        BOOLEAN NOT NULL DEFAULT false,
   show_changes      BOOLEAN NOT NULL DEFAULT false,
+  calibrate_reps    BOOLEAN NOT NULL DEFAULT false,
   created_at        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   last_login_at     TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -44,4 +45,5 @@ CREATE INDEX IF NOT EXISTS idx_workout_updates_user_started
 -- Upgrading an existing database (no-ops on a fresh one):
 ALTER TABLE users ADD COLUMN IF NOT EXISTS auto_title BOOLEAN NOT NULL DEFAULT false;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS show_changes BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS calibrate_reps BOOLEAN NOT NULL DEFAULT false;
 ALTER TABLE workout_updates ADD COLUMN IF NOT EXISTS title_written TEXT;

@@ -3,12 +3,13 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 let titleWritten: string | null = null;
 let showChanges: boolean | null = null;
+let calibrateReps: boolean | null = null;
 vi.mock('../db/client.ts', () => ({
   default: {
     from: () => ({
       upsert: vi.fn().mockResolvedValue({ error: null }),
       update: () => ({ eq: vi.fn() }),
-      select: (cols: string) => ({ eq: () => ({ maybeSingle: async () => (cols === 'show_changes' ? { data: { show_changes: showChanges }, error: null } : { data: titleWritten ? { title_written: titleWritten } : null }) }) }),
+      select: (cols: string) => ({ eq: () => ({ maybeSingle: async () => (cols === 'show_changes' ? { data: { show_changes: showChanges }, error: null } : cols === 'calibrate_reps' ? { data: { calibrate_reps: calibrateReps }, error: null } : { data: titleWritten ? { title_written: titleWritten } : null }) }) }),
     }),
   },
 }));
@@ -35,6 +36,7 @@ beforeEach(() => {
   puts = [];
   titleWritten = null;
   showChanges = null;
+  calibrateReps = null;
   activity = { id: 99, type: 'Run', workout_type: 3, name: 'Track', description: 'felt good', laps };
   mockFetch(async (_url, init) => {
     if (init?.method === 'PUT') {
@@ -87,6 +89,52 @@ describe('processActivity', () => {
     });
     it('is off unless set', async () => {
       expect((await processActivity(user, 99, { dryRun: true })).text).toBe('1:12, 1:11');
+    });
+  });
+
+  describe('calibrate reps', () => {
+    // jog 20s at 3 m/s, a 400m at 6 m/s (~67s), jog again; the lap was hit 5s late and ended 3s late
+    const time: number[] = [], distance: number[] = [];
+    let d = 0;
+    for (let t = 0; t <= 130; t++) {
+      time.push(t);
+      distance.push(d);
+      d += t < 20 ? 3 : t < 20 + 67 ? 6 : 3;
+    }
+    const late = { distance: distance[92]! - distance[30]!, elapsed_time: 62, moving_time: 62, start_index: 30, end_index: 92 }; // 357m in 1:02
+    let streamCalls: number;
+    beforeEach(() => {
+      streamCalls = 0;
+      activity.laps = [late, { ...late }, { ...late }];
+      const base = globalThis.fetch;
+      mockFetch(async (url, init) => {
+        if (String(url).includes('/streams')) {
+          streamCalls++;
+          return { ok: true, json: async () => ({ time: { data: time }, distance: { data: distance } }) };
+        }
+        return (base as any)(url, init);
+      });
+    });
+
+    it('is off unless set: no stream request, laps used as recorded', async () => {
+      const r = await processActivity(user, 99, { dryRun: true });
+      expect(streamCalls).toBe(0);
+      expect(r.text).toBe('1:02 @ 4:39/mi, 1:02 @ 4:39/mi, 1:02 @ 4:39/mi'); // short laps read as pace work
+    });
+    it('restates late-lapped reps as the standard distance when on', async () => {
+      calibrateReps = true;
+      const r = await processActivity(user, 99, { dryRun: true, });
+      expect(streamCalls).toBe(1);
+      expect(r.text).toMatch(/^1:0[67], 1:0[67], 1:0[67]$/); // the true ~67s for a full 400m, not the short lap's 62s
+      expect(r.title).toBe('3x400');
+    });
+    it('falls back to the raw laps if the streams can not be fetched', async () => {
+      calibrateReps = true;
+      mockFetch(async (url) => {
+        if (String(url).includes('/streams')) throw new Error('boom');
+        return { ok: true, json: async () => activity };
+      });
+      expect((await processActivity(user, 99, { dryRun: true })).status).toBe('preview');
     });
   });
 

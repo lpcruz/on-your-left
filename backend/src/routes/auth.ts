@@ -16,6 +16,7 @@ import rateLimit from 'express-rate-limit';
 import jwt from 'jsonwebtoken';
 import { randomBytes, timingSafeEqual } from 'crypto';
 import supabase from '../db/client.ts';
+import { readFlag } from '../db/prefs.ts';
 import requireUser from '../middleware/requireUser.ts';
 import { encryptSecret } from '../lib/crypto.ts';
 import { disconnectUser } from '../strava/disconnect.ts';
@@ -196,15 +197,12 @@ router.get('/me', async (req, res) => {
 
     if (error || !user) return res.status(401).json({ user: null });
 
-    // Separate query so this keeps working before the show_changes column has been added.
-    const { data: extra, error: extraErr } = await supabase
-      .from('users')
-      .select('show_changes')
-      .eq('id', payload.userId)
-      .maybeSingle<{ show_changes: boolean | null }>();
-
-    if (extraErr) console.warn('Could not read show_changes preference (treating as off):', extraErr.message);
-    res.json({ user: { ...user, show_changes: !extraErr && extra?.show_changes === true } });
+    // Read separately so this keeps working before these optional columns have been added.
+    const [show_changes, calibrate_reps] = await Promise.all([
+      readFlag(payload.userId, 'show_changes'),
+      readFlag(payload.userId, 'calibrate_reps'),
+    ]);
+    res.json({ user: { ...user, show_changes, calibrate_reps } });
   } catch {
     res.status(401).json({ user: null });
   }
@@ -237,7 +235,7 @@ router.patch('/preferences', async (req, res) => {
   try {
     const payload = jwt.verify(token, JWT_SECRET) as SessionPayload;
     const updates: Record<string, boolean> = {};
-    for (const key of ['auto_describe', 'auto_title', 'show_changes']) {
+    for (const key of ['auto_describe', 'auto_title', 'show_changes', 'calibrate_reps']) {
       if (key in req.body) {
         if (typeof req.body[key] !== 'boolean') return res.status(400).json({ error: `${key} must be a boolean` });
         updates[key] = req.body[key];
@@ -249,7 +247,7 @@ router.patch('/preferences', async (req, res) => {
       .from('users')
       .update(updates)
       .eq('id', payload.userId)
-      .select('id, auto_describe, auto_title, show_changes')
+      .select('id, auto_describe, auto_title, show_changes, calibrate_reps')
       .single();
 
     if (error) {

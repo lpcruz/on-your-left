@@ -44,6 +44,7 @@ export default function ReportIssueDialog({ onClose }: { onClose: () => void }) 
       'splits in description': user?.auto_describe,
       'workout title': user?.auto_title,
       'change from previous rep': user?.show_changes,
+      'fix late-lapped reps': user?.calibrate_reps,
     },
   }), [pathname, theme, user]);
 

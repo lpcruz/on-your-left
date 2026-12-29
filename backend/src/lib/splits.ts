@@ -133,6 +133,20 @@ export function matchStandardDistance(meters: number): StdDistance | null {
   return best;
 }
 
+/** Nearest standard distance within `tolerance` (a fraction), for laps too far off to match outright. */
+export function nearestStandardDistance(meters: number, tolerance: number): StdDistance | null {
+  let best: StdDistance | null = null;
+  let bestErr = Infinity;
+  for (const d of STANDARD_DISTANCES) {
+    const err = Math.abs(meters - d.m) / d.m;
+    if (err <= tolerance && err < bestErr) {
+      best = d;
+      bestErr = err;
+    }
+  }
+  return best;
+}
+
 /** Standard rep distance for a lap, unless it looks like a timed tempo that merely lands near a long distance. */
 function standardFor(meters: number, seconds: number): StdDistance | null {
   const std = matchStandardDistance(meters);

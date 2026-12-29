@@ -12,7 +12,9 @@
 import supabase from '../db/client.ts';
 import { buildSplitsBlock, isWorkoutRun, mergeIntoDescription } from '../lib/splits.ts';
 import { buildWorkoutTitle, isGenericTitle } from '../lib/title.ts';
-import { getActivity, getUserAccessToken, updateActivity } from '../strava/client.ts';
+import { calibrateLaps, needsCalibration } from '../lib/calibrate.ts';
+import { readFlag } from '../db/prefs.ts';
+import { getActivity, getActivityStreams, getUserAccessToken, updateActivity } from '../strava/client.ts';
 import type { ProcessResult, StravaActivity, TokenUser } from '../types.ts';
 
 async function record(user: TokenUser, activity: StravaActivity, fields: Record<string, unknown>) {
@@ -28,20 +30,6 @@ async function record(user: TokenUser, activity: StravaActivity, fields: Record<
     { onConflict: 'strava_activity_id' }
   );
   if (error) console.warn(`workout_updates upsert failed for ${activity.id}:`, error.message);
-}
-
-/**
- * The "show change from previous rep" preference. Read on its own (not in the shared user
- * selects) so a database that hasn't had the column added yet just means "off", not errors.
- */
-async function wantsChanges(userId: TokenUser['id']): Promise<boolean> {
-  const { data, error } = await supabase
-    .from('users')
-    .select('show_changes')
-    .eq('id', userId)
-    .maybeSingle<{ show_changes: boolean | null }>();
-  if (error) console.warn('Could not read show_changes preference (treating as off):', error.message);
-  return !error && data?.show_changes === true;
 }
 
 async function titleWrittenByUs(activityId: number): Promise<string | null> {
@@ -70,10 +58,21 @@ export async function processActivity(
 
   if (!isWorkoutRun(activity)) return { status: 'skipped-not-workout' };
 
-  const block = buildSplitsBlock(activity.laps, { showChanges: await wantsChanges(user.id) });
+  let laps = activity.laps;
+  // Opt-in: restate reps whose lap button was hit late/early using the distance stream.
+  if (laps && needsCalibration(laps) && (await readFlag(user.id, 'calibrate_reps'))) {
+    try {
+      const streams = await getActivityStreams(token, activity.id);
+      if (streams) laps = calibrateLaps(laps, streams);
+    } catch (err) {
+      console.warn('Rep calibration skipped:', err instanceof Error ? err.message : String(err));
+    }
+  }
+
+  const block = buildSplitsBlock(laps, { showChanges: await readFlag(user.id, 'show_changes') });
   if (!block) return { status: 'skipped-no-laps' };
 
-  const title = buildWorkoutTitle(activity.laps);
+  const title = buildWorkoutTitle(laps);
 
   // Only replace default Strava titles, or one we wrote earlier — never a title the athlete typed.
   let newName: string | null = null;
