@@ -191,6 +191,7 @@ router.get('/me', async (req, res) => {
       .eq('id', payload.userId)
       .maybeSingle<{ show_changes: boolean | null }>();
 
+    if (extraErr) console.warn('Could not read show_changes preference (treating as off):', extraErr.message);
     res.json({ user: { ...user, show_changes: !extraErr && extra?.show_changes === true } });
   } catch {
     res.status(401).json({ user: null });
@@ -239,7 +240,10 @@ router.patch('/preferences', async (req, res) => {
       .select('id, auto_describe, auto_title, show_changes')
       .single();
 
-    if (error) return res.status(500).json({ error: error.message });
+    if (error) {
+      console.error('Saving preferences failed:', error.message);
+      return res.status(500).json({ error: error.message });
+    }
 
     res.json({ user });
   } catch {

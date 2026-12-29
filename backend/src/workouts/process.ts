@@ -40,6 +40,7 @@ async function wantsChanges(userId: TokenUser['id']): Promise<boolean> {
     .select('show_changes')
     .eq('id', userId)
     .maybeSingle<{ show_changes: boolean | null }>();
+  if (error) console.warn('Could not read show_changes preference (treating as off):', error.message);
   return !error && data?.show_changes === true;
 }
 

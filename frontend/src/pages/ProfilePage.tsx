@@ -223,6 +223,7 @@ export default function ProfilePage() {
   const [params] = useSearchParams();
   const justConnected = params.get('auth') === 'success';
   const [toggling, setToggling] = useState(false);
+  const [prefError, setPrefError] = useState<string | null>(null);
   const [workouts, setWorkouts] = useState<Workout[] | null>(null);
   const [syncing, setSyncing] = useState(false);
   const [syncMsg, setSyncMsg] = useState<string | null>(null);
@@ -240,6 +241,7 @@ export default function ProfilePage() {
   async function togglePref(key: PrefKey) {
     if (toggling || !user) return;
     setToggling(true);
+    setPrefError(null);
     try {
       const res = await fetch(`${API}/auth/preferences`, {
         method: 'PATCH',
@@ -247,7 +249,8 @@ export default function ProfilePage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ [key]: !user[key] }),
       });
-      const data = await res.json() as { user?: Partial<User> };
+      const data = await res.json() as { user?: Partial<User>; error?: string };
+      if (!res.ok || !data.user) setPrefError(data.error ?? 'Could not save that setting. Try again.');
       if (data.user) setUser((u) => (u ? { ...u, [key]: data.user?.[key] } : u));
     } finally {
       setToggling(false);
@@ -328,6 +331,9 @@ export default function ProfilePage() {
             </div>
             <Toggle checked={!!user.show_changes} onChange={() => togglePref('show_changes')} disabled={toggling} label="Toggle change from previous rep" />
           </div>
+          {prefError && (
+            <p className="px-5 py-3 text-xs text-red-500">Couldn't save that setting: {prefError}</p>
+          )}
           <div className="p-5">
             <button
               onClick={syncNow}
