@@ -12,6 +12,7 @@
  */
 import { Router } from 'express';
 import type { CookieOptions } from 'express';
+import rateLimit from 'express-rate-limit';
 import jwt from 'jsonwebtoken';
 import { randomBytes, timingSafeEqual } from 'crypto';
 import supabase from '../db/client.ts';
@@ -20,6 +21,9 @@ import { encryptSecret } from '../lib/crypto.ts';
 import { disconnectUser } from '../strava/disconnect.ts';
 
 const router = Router();
+
+// Generous for real use (a login is a handful of requests), tight enough to blunt brute-forcing and abuse.
+router.use(rateLimit({ windowMs: 60_000, limit: 60, standardHeaders: true, legacyHeaders: false }));
 
 const CLIENT_ID     = process.env.STRAVA_CLIENT_ID;
 const CLIENT_SECRET = process.env.STRAVA_CLIENT_SECRET;

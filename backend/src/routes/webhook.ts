@@ -31,9 +31,20 @@ router.post('/strava', (req, res) => {
   // Strava expects a 200 within 2 seconds — ack first, work after.
   res.sendStatus(200);
   handleEvent(req.body ?? {}).catch((err: unknown) =>
-    console.error(`Webhook error (owner=${req.body?.owner_id}, object=${req.body?.object_id}):`, err instanceof Error ? err.message : String(err))
+    // Constant format string; ids are logged only once validated as integers (see safeId).
+    console.error('Webhook error', { owner: safeId(req.body?.owner_id), object: safeId(req.body?.object_id) }, errorText(err))
   );
 });
+
+/** Webhook bodies are attacker-controlled: only ever log or query with a value that is provably an integer. */
+function safeId(value: unknown): number | null {
+  return typeof value === 'number' && Number.isSafeInteger(value) ? value : null;
+}
+
+/** Strip control characters so an error message can't forge extra log lines. */
+function errorText(err: unknown): string {
+  return (err instanceof Error ? err.message : String(err)).replace(/[\r\n\u2028\u2029]/g, ' ').slice(0, 300);
+}
 
 /** Strava push event; every field is optional because we validate rather than trust it. */
 interface StravaEvent {
@@ -45,26 +56,29 @@ interface StravaEvent {
 }
 
 export async function handleEvent({ object_type, aspect_type, owner_id, object_id, updates }: StravaEvent) {
+  const owner = safeId(owner_id);
+  const object = safeId(object_id);
+
   if (object_type === 'athlete' && updates?.authorized === 'false') {
-    await supabase.from('users').delete().eq('strava_athlete_id', owner_id);
-    console.log(`Athlete ${owner_id} revoked access — removed`);
+    if (owner === null) return;
+    await supabase.from('users').delete().eq('strava_athlete_id', owner);
+    console.log('Athlete revoked access — removed', owner);
     return;
   }
 
   if (object_type !== 'activity' || !['create', 'update'].includes(aspect_type ?? '')) return;
-  if (typeof owner_id !== 'number' || !Number.isSafeInteger(owner_id)) return;
-  if (typeof object_id !== 'number' || !Number.isSafeInteger(object_id)) return; // Strava always sends numbers
+  if (owner === null || object === null) return; // Strava always sends numbers
 
   const { data: user } = await supabase
     .from('users')
     .select('id, access_token, refresh_token, token_expires_at, auto_describe, auto_title')
-    .eq('strava_athlete_id', owner_id)
+    .eq('strava_athlete_id', owner)
     .single();
 
   if (!user || (!user.auto_describe && !user.auto_title)) return; // unknown athlete, or everything switched off
 
-  const result = await processActivity(user, object_id, { writeDescription: user.auto_describe });
-  console.log(`Activity ${object_id}: ${result.status}`);
+  const result = await processActivity(user, object, { writeDescription: user.auto_describe });
+  console.log('Activity processed', object, result.status);
 }
 
 export default router;

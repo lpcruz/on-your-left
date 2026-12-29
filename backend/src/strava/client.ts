@@ -50,8 +50,20 @@ export async function getUserAccessToken(user: TokenUser): Promise<string> {
   return data.access_token;
 }
 
+/** Activity ids end up in a request path, so only plain digits are allowed ("../" can't sneak in). */
+function activityPath(id: number | string): string {
+  const s = String(id);
+  if (!/^\d{1,20}$/.test(s)) throw new StravaError('Invalid activity id', 400);
+  return `/activities/${s}`;
+}
+
 export async function stravaFetch<T = unknown>(token: string, path: string, init: RequestInit = {}): Promise<T> {
-  const res = await fetch(`${API}${path}`, {
+  // Never let a path change where the request goes: it must stay on the Strava API origin.
+  const url = new URL(`${API}${path}`);
+  if (url.origin !== new URL(API).origin || !url.pathname.startsWith('/api/v3/')) {
+    throw new StravaError('Refusing request outside the Strava API', 400);
+  }
+  const res = await fetch(url, {
     ...init,
     headers: {
       Authorization: `Bearer ${token}`,
@@ -64,11 +76,11 @@ export async function stravaFetch<T = unknown>(token: string, path: string, init
 }
 
 export const getActivity = (token: string, id: number | string) =>
-  stravaFetch<StravaActivity>(token, `/activities/${id}`);
+  stravaFetch<StravaActivity>(token, activityPath(id));
 
 export const listActivities = (token: string, { after, perPage = 30 }: { after?: number; perPage?: number } = {}) =>
   stravaFetch<StravaActivity[]>(token, `/athlete/activities?per_page=${perPage}${after ? `&after=${after}` : ''}`);
 
 /** PUT any of { description, name } to an activity. */
 export const updateActivity = (token: string, id: number | string, fields: { description?: string; name?: string }) =>
-  stravaFetch(token, `/activities/${id}`, { method: 'PUT', body: JSON.stringify(fields) });
+  stravaFetch(token, activityPath(id), { method: 'PUT', body: JSON.stringify(fields) });
