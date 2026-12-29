@@ -4,6 +4,7 @@ import { useThemeContext } from '../App';
 import { useAuth } from '../context/AuthContext';
 import type { User } from '../types';
 import { DISCONNECT_CONFIRM } from '../lib/disconnect';
+import ReportIssueDialog from './ReportIssueDialog';
 
 function SunIcon() {
   return (
@@ -27,9 +28,10 @@ interface UserMenuProps {
   user: User;
   logout: () => Promise<void>;
   disconnect: () => Promise<boolean>;
+  onReport: () => void;
 }
 
-function UserMenu({ user, logout, disconnect }: UserMenuProps) {
+function UserMenu({ user, logout, disconnect, onReport }: UserMenuProps) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
@@ -77,6 +79,12 @@ function UserMenu({ user, logout, disconnect }: UserMenuProps) {
             Your workouts
           </button>
           <button
+            onClick={() => { setOpen(false); onReport(); }}
+            className="w-full text-left px-4 py-3 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
+          >
+            Report an issue
+          </button>
+          <button
             onClick={() => { setOpen(false); logout(); }}
             className="w-full text-left px-4 py-3 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
           >
@@ -98,6 +106,7 @@ export default function Header({ title, showBack = false }: { title?: string; sh
   const navigate = useNavigate();
   const { isDark, toggle } = useThemeContext();
   const { user, logout, disconnect } = useAuth();
+  const [reporting, setReporting] = useState(false);
 
   return (
     <header className="sticky top-0 z-40 bg-white/80 dark:bg-gray-950/80 backdrop-blur-md border-b border-gray-200 dark:border-gray-800 safe-top">
@@ -145,9 +154,10 @@ export default function Header({ title, showBack = false }: { title?: string; sh
             {isDark ? <SunIcon /> : <MoonIcon />}
           </button>
 
-          {user && <UserMenu user={user} logout={logout} disconnect={disconnect} />}
+          {user && <UserMenu user={user} logout={logout} disconnect={disconnect} onReport={() => setReporting(true)} />}
         </div>
       </div>
+      {reporting && <ReportIssueDialog onClose={() => setReporting(false)} />}
     </header>
   );
 }

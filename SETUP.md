@@ -33,6 +33,12 @@ npm run strava:subscribe -- list
 Heroku config vars: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `STRAVA_CLIENT_ID`, `STRAVA_CLIENT_SECRET`,
 `STRAVA_WEBHOOK_VERIFY_TOKEN`, `JWT_SECRET` (required in production — the server refuses to start without it), `TOKEN_ENCRYPTION_KEY`, `API_BASE` and `FRONTEND_URL` (both the app's public URL), `NODE_ENV=production`.
 
+**In-app "Report an issue" (optional).** To have the form file issues on this repo's Issues tab, create a fine-grained
+personal access token (GitHub → Settings → Developer settings) limited to this repository with **Issues: Read and write**,
+and set it as the `GITHUB_ISSUES_TOKEN` config var (optionally `GITHUB_REPO=owner/name`). Issues show as authored by the
+token's owner, and the repo is public so they are too. Without the token the form falls back to a pre-filled GitHub link.
+Also create the labels `in-app`, `bug`, `enhancement`, `question` (GitHub skips unknown labels' colours but still creates the issue only if they exist, so add them once).
+
 Strava only delivers webhook events for athletes who've authorized your app, and new apps are limited to a single
 athlete until Strava approves a higher limit — fine for personal use.
 
@@ -51,6 +57,7 @@ athlete until Strava approves a higher limit — fine for personal use.
 | POST | `/api/workouts/sync` | scan last 14 days |
 | GET | `/api/workouts/:id/preview` | build text, write nothing |
 | POST | `/api/workouts/:id/apply` | build and write now |
+| POST | `/api/report` | file a GitHub issue from the in-app form |
 | GET/POST | `/webhook/strava` | Strava verification / events |
 
 ## Layout
