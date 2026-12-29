@@ -11,7 +11,7 @@ import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
 import supabase from '../db/client.ts';
 import requireUser from '../middleware/requireUser.ts';
-import { getUserAccessToken, listActivities } from '../strava/client.ts';
+import { getUserAccessToken, listActivitiesSince } from '../strava/client.ts';
 import { isWorkoutRun } from '../lib/splits.ts';
 import { processActivity } from '../workouts/process.ts';
 
@@ -33,7 +33,7 @@ router.get('/workouts', async (req, res) => {
     .from('workout_updates')
     .select('strava_activity_id, name, started_at, lap_count, splits_text, title_written, updated_at')
     .eq('user_id', req.user.id)
-    .order('started_at', { ascending: false })
+    .order('started_at', { ascending: false, nullsFirst: false })
     .limit(20);
 
   if (error) return res.status(500).json({ error: error.message });
@@ -44,7 +44,7 @@ router.get('/workouts/candidates', async (req, res) => {
   try {
     const token = await getUserAccessToken(req.user);
     const after = Math.floor(Date.now() / 1000) - 30 * 86400;
-    const activities = await listActivities(token, { after, perPage: 50 });
+    const activities = await listActivitiesSince(token, after);
     res.json({
       activities: activities
         .filter(isWorkoutRun)
@@ -60,7 +60,7 @@ router.post('/workouts/sync', async (req, res) => {
   try {
     const token = await getUserAccessToken(req.user);
     const after = Math.floor(Date.now() / 1000) - SYNC_DAYS * 86400;
-    const activities = await listActivities(token, { after, perPage: 50 });
+    const activities = await listActivitiesSince(token, after);
 
     // The summary list already carries type, name and workout_type — filter before
     // spending a detailed-activity call (Strava rate limits) on each run.
