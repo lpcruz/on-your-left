@@ -1,12 +1,21 @@
 import { useCallback, useEffect, useState } from 'react';
+import type { FormEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext.jsx';
-import Header from '../components/Header.jsx';
-import { DISCONNECT_CONFIRM } from '../lib/disconnect.js';
+import { useAuth } from '../context/AuthContext';
+import Header from '../components/Header';
+import type { Candidate, PrefKey, PreviewResult, User, Workout } from '../types';
+import { DISCONNECT_CONFIRM } from '../lib/disconnect';
 
 const API = import.meta.env.VITE_API_BASE ?? '';
 
-function Toggle({ checked, onChange, disabled, label }) {
+interface ToggleProps {
+  checked: boolean;
+  onChange: () => void;
+  disabled: boolean;
+  label: string;
+}
+
+function Toggle({ checked, onChange, disabled, label }: ToggleProps) {
   return (
     <button
       onClick={onChange}
@@ -24,7 +33,7 @@ function Toggle({ checked, onChange, disabled, label }) {
   );
 }
 
-function WorkoutRow({ w }) {
+function WorkoutRow({ w }: { w: Workout }) {
   const [open, setOpen] = useState(false);
   const date = w.started_at ? new Date(w.started_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : '';
   return (
@@ -43,8 +52,15 @@ function WorkoutRow({ w }) {
   );
 }
 
-function ResultPanel({ result, writing, written, onWrite }) {
-  const notes = {
+interface ResultPanelProps {
+  result: PreviewResult;
+  writing: boolean;
+  written: string | null;
+  onWrite: () => void;
+}
+
+function ResultPanel({ result, writing, written, onWrite }: ResultPanelProps) {
+  const notes: Record<string, string> = {
     'skipped-not-workout': 'That run isn\'t labeled "Workout" on Strava (or its title doesn\'t contain "workout"), so it would be skipped.',
     'skipped-no-laps': 'No usable laps on that activity, so there\'s nothing to write.',
   };
@@ -54,7 +70,7 @@ function ResultPanel({ result, writing, written, onWrite }) {
       {result.error ? (
         <p className="text-sm text-red-500">{result.error}</p>
       ) : result.status !== 'preview' && result.status !== 'unchanged' ? (
-        <p className="text-sm text-gray-700 dark:text-gray-300">{notes[result.status] ?? result.status}</p>
+        <p className="text-sm text-gray-700 dark:text-gray-300">{(result.status && notes[result.status]) ?? result.status}</p>
       ) : (
         <>
           <div>
@@ -93,30 +109,30 @@ function ResultPanel({ result, writing, written, onWrite }) {
 }
 
 function PreviewSection() {
-  const [candidates, setCandidates] = useState(null);
+  const [candidates, setCandidates] = useState<Candidate[] | null>(null);
   const [input, setInput] = useState('');
-  const [busyId, setBusyId] = useState(null);
-  const [result, setResult] = useState(null); // { id, ...preview } | { error }
+  const [busyId, setBusyId] = useState<number | string | null>(null);
+  const [result, setResult] = useState<PreviewResult | null>(null); // { id, ...preview } | { error }
   const [writing, setWriting] = useState(false);
-  const [written, setWritten] = useState(null);
+  const [written, setWritten] = useState<string | null>(null);
 
   useEffect(() => {
     fetch(`${API}/api/workouts/candidates`, { credentials: 'include' })
-      .then((r) => (r.ok ? r.json() : { activities: [] }))
+      .then((r) => (r.ok ? (r.json() as Promise<{ activities: Candidate[] }>) : { activities: [] }))
       .then((d) => setCandidates(d.activities))
       .catch(() => setCandidates([]));
   }, []);
 
-  const isOpen = (id) => result && String(result.id) === String(id);
+  const isOpen = (id: number | string) => result != null && String(result.id) === String(id);
 
-  async function preview(id) {
+  async function preview(id: number | string) {
     if (isOpen(id)) { setResult(null); return; } // second click collapses
     setBusyId(id);
     setResult(null);
     setWritten(null);
     try {
       const res = await fetch(`${API}/api/workouts/${id}/preview`, { credentials: 'include' });
-      const data = await res.json();
+      const data = await res.json() as PreviewResult;
       setResult(res.ok ? { id, ...data } : { id, error: data.error || 'Could not load that activity.' });
     } catch {
       setResult({ id, error: 'Something went wrong.' });
@@ -128,15 +144,15 @@ function PreviewSection() {
   async function write() {
     setWriting(true);
     try {
-      const res = await fetch(`${API}/api/workouts/${result.id}/apply`, { method: 'POST', credentials: 'include' });
-      const data = await res.json();
-      setWritten(res.ok ? (data.status === 'updated' ? 'Written to Strava.' : 'Already up to date.') : data.error);
+      const res = await fetch(`${API}/api/workouts/${result?.id}/apply`, { method: 'POST', credentials: 'include' });
+      const data = await res.json() as { status?: string; error?: string };
+      setWritten(res.ok ? (data.status === 'updated' ? 'Written to Strava.' : 'Already up to date.') : data.error ?? 'Could not write to Strava.');
     } finally {
       setWriting(false);
     }
   }
 
-  function previewFromInput(e) {
+  function previewFromInput(e: FormEvent) {
     e.preventDefault();
     const id = input.match(/\d{6,}/)?.[0];
     if (id) preview(id);
@@ -190,7 +206,7 @@ function PreviewSection() {
                   {busyId === a.id ? '…' : isOpen(a.id) ? 'Hide' : 'Preview'}
                 </button>
               </div>
-              {isOpen(a.id) && <ResultPanel result={result} writing={writing} written={written} onWrite={write} />}
+              {result && isOpen(a.id) && <ResultPanel result={result} writing={writing} written={written} onWrite={write} />}
             </div>
           ))}
         </div>
@@ -202,18 +218,18 @@ function PreviewSection() {
 
 export default function ProfilePage() {
   const { user, setUser, loading, logout, disconnect } = useAuth();
-  const [disconnectError, setDisconnectError] = useState(null);
+  const [disconnectError, setDisconnectError] = useState<string | null>(null);
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const justConnected = params.get('auth') === 'success';
   const [toggling, setToggling] = useState(false);
-  const [workouts, setWorkouts] = useState(null);
+  const [workouts, setWorkouts] = useState<Workout[] | null>(null);
   const [syncing, setSyncing] = useState(false);
-  const [syncMsg, setSyncMsg] = useState(null);
+  const [syncMsg, setSyncMsg] = useState<string | null>(null);
 
   const loadWorkouts = useCallback(async () => {
     const res = await fetch(`${API}/api/workouts`, { credentials: 'include' });
-    if (res.ok) setWorkouts((await res.json()).workouts);
+    if (res.ok) setWorkouts(((await res.json()) as { workouts: Workout[] }).workouts);
   }, []);
 
   useEffect(() => {
@@ -221,8 +237,8 @@ export default function ProfilePage() {
     if (user) loadWorkouts();
   }, [user, loading, navigate, loadWorkouts]);
 
-  async function togglePref(key) {
-    if (toggling) return;
+  async function togglePref(key: PrefKey) {
+    if (toggling || !user) return;
     setToggling(true);
     try {
       const res = await fetch(`${API}/auth/preferences`, {
@@ -231,8 +247,8 @@ export default function ProfilePage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ [key]: !user[key] }),
       });
-      const data = await res.json();
-      if (data.user) setUser((u) => ({ ...u, [key]: data.user[key] }));
+      const data = await res.json() as { user?: Partial<User> };
+      if (data.user) setUser((u) => (u ? { ...u, [key]: data.user?.[key] } : u));
     } finally {
       setToggling(false);
     }
@@ -243,7 +259,7 @@ export default function ProfilePage() {
     setSyncMsg(null);
     try {
       const res = await fetch(`${API}/api/workouts/sync`, { method: 'POST', credentials: 'include' });
-      const data = await res.json();
+      const data = await res.json() as { error?: string; workouts: { status: string }[] };
       if (!res.ok) throw new Error(data.error);
       const n = data.workouts.filter((w) => w.status === 'updated').length;
       setSyncMsg(
@@ -253,7 +269,7 @@ export default function ProfilePage() {
       );
       loadWorkouts();
     } catch (e) {
-      setSyncMsg(e.message || 'Something went wrong.');
+      setSyncMsg(e instanceof Error && e.message ? e.message : 'Something went wrong.');
     } finally {
       setSyncing(false);
     }
