@@ -95,7 +95,7 @@ describe('processActivity', () => {
   });
 
   describe('signature', () => {
-    const sig = 'via project pahina - https://app.example.com/?ref=strava';
+    const sig = 'find your pahina - https://app.example.com/?ref=strava';
     beforeEach(() => { process.env.FRONTEND_URL = 'https://app.example.com'; });
 
     it('is added under the splits when the user has it on', async () => {

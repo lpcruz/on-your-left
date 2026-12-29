@@ -1,12 +1,12 @@
 /**
- * The optional "via project pahina - <link>" line at the end.
+ * The optional "find your pahina - <link>" line at the end.
  *
  * The link is the app's own public address (FRONTEND_URL), tagged ?ref=strava so visits from
  * signatures can be told apart. It carries nothing about the athlete. Outside production (a
  * non-https FRONTEND_URL, e.g. localhost) there is no signature, so a dev run can never write a
  * localhost link into someone's real Strava activity.
  */
-const PREFIX = 'via project pahina - ';
+const PREFIX = 'find your pahina - ';
 
 export function signatureLine(frontendUrl = process.env.FRONTEND_URL): string | null {
   if (!frontendUrl) return null;
@@ -22,7 +22,7 @@ export function signatureLine(frontendUrl = process.env.FRONTEND_URL): string | 
   return `${PREFIX}${url.toString()}`;
 }
 
-const SIGNATURE_LINE = /^via project pahina - \S+[ \t]*$/;
+const SIGNATURE_LINE = /^find your pahina - \S+[ \t]*$/;
 
 /** Blank lines between the athlete's text and the signature (tabs would be collapsed or trimmed by Strava). */
 export const SIGNATURE_GAP = '\n\n\n';
