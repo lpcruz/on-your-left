@@ -75,12 +75,12 @@ export async function stravaFetch<T = unknown>(token: string, path: string, init
   return res.json() as Promise<T>;
 }
 
-export const getActivity = (token: string, id: number | string) =>
+export const getActivity = async (token: string, id: number | string) =>
   stravaFetch<StravaActivity>(token, activityPath(id));
 
 export const listActivities = (token: string, { after, perPage = 30 }: { after?: number; perPage?: number } = {}) =>
   stravaFetch<StravaActivity[]>(token, `/athlete/activities?per_page=${perPage}${after ? `&after=${after}` : ''}`);
 
 /** PUT any of { description, name } to an activity. */
-export const updateActivity = (token: string, id: number | string, fields: { description?: string; name?: string }) =>
+export const updateActivity = async (token: string, id: number | string, fields: { description?: string; name?: string }) =>
   stravaFetch(token, activityPath(id), { method: 'PUT', body: JSON.stringify(fields) });
