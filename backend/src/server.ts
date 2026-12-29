@@ -7,6 +7,8 @@ import express from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
+import rateLimit from 'express-rate-limit';
+import sameOrigin from './middleware/sameOrigin.ts';
 import apiRouter from './routes/api.ts';
 import authRouter from './routes/auth.ts';
 import webhookRouter from './routes/webhook.ts';
@@ -61,14 +63,21 @@ if (!isProd) {
 app.use(express.json());
 app.use(cookieParser());
 
-app.use('/api', apiRouter);
-app.use('/auth', authRouter);
+// Browser-driven, cookie-authenticated routes only; the Strava webhook is server-to-server.
+const csrfGuard = sameOrigin([
+  process.env.FRONTEND_URL || 'http://localhost:5173',
+  process.env.API_BASE || `http://localhost:${PORT}`,
+]);
+
+app.use('/api', csrfGuard, apiRouter);
+app.use('/auth', csrfGuard, authRouter);
 app.use('/webhook', webhookRouter);
 
 app.get('/health', (_req, res) => res.json({ status: 'ok' }));
 
 // Serve built frontend in production
 if (isProd && existsSync(DIST)) {
+  app.use(rateLimit({ windowMs: 60_000, limit: 300, standardHeaders: true, legacyHeaders: false }));
   app.use(express.static(DIST));
   app.get('/{*path}', (_req, res) => res.sendFile(join(DIST, 'index.html')));
 }
