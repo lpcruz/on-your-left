@@ -12,7 +12,7 @@ export default async function requireUser(req, res, next) {
     const { userId } = jwt.verify(token, JWT_SECRET);
     const { data: user } = await supabase
       .from('users')
-      .select('id, strava_athlete_id, access_token, refresh_token, token_expires_at, auto_describe')
+      .select('id, strava_athlete_id, access_token, refresh_token, token_expires_at, auto_describe, auto_title')
       .eq('id', userId)
       .single();
     if (!user) return res.status(401).json({ error: 'Not authenticated' });

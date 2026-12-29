@@ -3,8 +3,6 @@ import { useNavigate } from 'react-router-dom';
 import { useThemeContext } from '../App.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 
-const API = import.meta.env.VITE_API_BASE ?? '';
-
 function SunIcon() {
   return (
     <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -85,7 +83,7 @@ function UserMenu({ user, logout }) {
 export default function Header({ title, showBack = false }) {
   const navigate = useNavigate();
   const { isDark, toggle } = useThemeContext();
-  const { user, loading, logout } = useAuth();
+  const { user, logout } = useAuth();
 
   return (
     <header className="sticky top-0 z-40 bg-white/80 dark:bg-gray-950/80 backdrop-blur-md border-b border-gray-200 dark:border-gray-800 safe-top">
@@ -129,21 +127,7 @@ export default function Header({ title, showBack = false }) {
             {isDark ? <SunIcon /> : <MoonIcon />}
           </button>
 
-          {!loading && (
-            user ? (
-              <UserMenu user={user} logout={logout} />
-            ) : (
-              <a
-                href={`${API}/auth/strava`}
-                className="flex items-center gap-1.5 bg-orange-500 hover:bg-orange-600 text-white text-xs font-semibold px-3 py-1.5 rounded-xl transition-colors touch-manipulation whitespace-nowrap"
-              >
-                <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor">
-                  <path d="M15.387 17.944l-2.089-4.116h-3.065L15.387 24l5.15-10.172h-3.066m-7.008-5.599l2.836 5.598h4.172L10.463 0l-7 13.828h4.169" />
-                </svg>
-                Connect
-              </a>
-            )
-          )}
+          {user && <UserMenu user={user} logout={logout} />}
         </div>
       </div>
     </header>

@@ -131,7 +131,7 @@ router.get('/me', async (req, res) => {
 
     const { data: user, error } = await supabase
       .from('users')
-      .select('id, strava_athlete_id, name, firstname, lastname, profile_photo, city, state, country, last_login_at, auto_describe')
+      .select('id, strava_athlete_id, name, firstname, lastname, profile_photo, city, state, country, last_login_at, auto_describe, auto_title')
       .eq('id', payload.userId)
       .single();
 
@@ -156,17 +156,20 @@ router.patch('/preferences', async (req, res) => {
 
   try {
     const payload = jwt.verify(token, JWT_SECRET);
-    const { auto_describe } = req.body;
-
-    if (typeof auto_describe !== 'boolean') {
-      return res.status(400).json({ error: 'auto_describe must be a boolean' });
+    const updates = {};
+    for (const key of ['auto_describe', 'auto_title']) {
+      if (key in req.body) {
+        if (typeof req.body[key] !== 'boolean') return res.status(400).json({ error: `${key} must be a boolean` });
+        updates[key] = req.body[key];
+      }
     }
+    if (!Object.keys(updates).length) return res.status(400).json({ error: 'Nothing to update' });
 
     const { data: user, error } = await supabase
       .from('users')
-      .update({ auto_describe })
+      .update(updates)
       .eq('id', payload.userId)
-      .select('id, auto_describe')
+      .select('id, auto_describe, auto_title')
       .single();
 
     if (error) return res.status(500).json({ error: error.message });

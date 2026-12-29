@@ -1,7 +1,14 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
+let titleWritten = null;
 vi.mock('../db/client.js', () => ({
-  default: { from: () => ({ upsert: vi.fn().mockResolvedValue({ error: null }), update: () => ({ eq: vi.fn() }) }) },
+  default: {
+    from: () => ({
+      upsert: vi.fn().mockResolvedValue({ error: null }),
+      update: () => ({ eq: vi.fn() }),
+      select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: titleWritten ? { title_written: titleWritten } : null }) }) }),
+    }),
+  },
 }));
 
 const { processActivity } = await import('../workouts/process.js');
@@ -19,6 +26,7 @@ const user = { id: 1, access_token: 't', refresh_token: 'r', token_expires_at: D
 let activity, puts;
 beforeEach(() => {
   puts = [];
+  titleWritten = null;
   activity = { id: 99, type: 'Run', workout_type: 3, name: 'Track', description: 'felt good', laps };
   global.fetch = vi.fn(async (url, init) => {
     if (init?.method === 'PUT') {
@@ -34,7 +42,7 @@ describe('processActivity', () => {
     const r = await processActivity(user, 99);
     expect(r.status).toBe('updated');
     expect(puts).toHaveLength(1);
-    expect(puts[0].description.startsWith('felt good\n\n⏱ WORKOUT SPLITS')).toBe(true);
+    expect(puts[0].description.startsWith('felt good\n\n400m ')).toBe(true);
   });
 
   it('skips on the echo webhook our own write triggers (no loop)', async () => {
@@ -51,14 +59,61 @@ describe('processActivity', () => {
   });
 
   it('skips workouts with no usable laps', async () => {
-    activity.laps = [laps[0]];
+    activity.laps = [{ distance: 0, elapsed_time: 0 }];
     expect((await processActivity(user, 99)).status).toBe('skipped-no-laps');
   });
 
   it('dry run returns text and writes nothing', async () => {
     const r = await processActivity(user, 99, { dryRun: true });
     expect(r.status).toBe('preview');
-    expect(r.text).toContain('400m');
+    expect(r.text).toBe('400m 1:12, 1:11');
     expect(puts).toHaveLength(0);
+  });
+
+  describe('auto title', () => {
+    const titled = { ...user, auto_title: true };
+
+    it('replaces a default Strava title and the description in one PUT', async () => {
+      activity.name = 'Morning Run';
+      const r = await processActivity(titled, 99);
+      expect(r.status).toBe('updated');
+      expect(puts).toHaveLength(1);
+      expect(puts[0].name).toBe('2x400');
+      expect(puts[0].description).toContain('400m 1:12, 1:11');
+    });
+
+    it('never overwrites a title the athlete typed', async () => {
+      activity.name = 'Tuesday track workout';
+      await processActivity(titled, 99);
+      expect(puts[0].name).toBeUndefined();
+      expect(puts[0].description).toBeDefined();
+    });
+
+    it('re-titles when the current title is one we wrote earlier', async () => {
+      activity.name = '1x400 workout'.replace(' workout', '');
+      titleWritten = '1x400';
+      await processActivity(titled, 99);
+      expect(puts[0].name).toBe('2x400');
+    });
+
+    it('does nothing on the echo webhook after we set the title', async () => {
+      activity.name = '2x400';
+      activity.description = mergeIntoDescription(activity.description, buildSplitsBlock(laps));
+      titleWritten = '2x400';
+      expect((await processActivity(titled, 99)).status).toBe('unchanged');
+      expect(puts).toHaveLength(0);
+    });
+
+    it('does not touch titles when the toggle is off', async () => {
+      activity.name = 'Morning Run';
+      await processActivity({ ...user, auto_title: false }, 99);
+      expect(puts[0].name).toBeUndefined();
+    });
+
+    it('title-only mode leaves the description alone', async () => {
+      activity.name = 'Morning Run';
+      await processActivity(titled, 99, { writeDescription: false });
+      expect(puts[0]).toEqual({ name: '2x400' });
+    });
   });
 });

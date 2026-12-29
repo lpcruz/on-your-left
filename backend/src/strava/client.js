@@ -60,5 +60,6 @@ export const getActivity = (token, id) => stravaFetch(token, `/activities/${id}`
 export const listActivities = (token, { after, perPage = 30 } = {}) =>
   stravaFetch(token, `/athlete/activities?per_page=${perPage}${after ? `&after=${after}` : ''}`);
 
-export const updateDescription = (token, id, description) =>
-  stravaFetch(token, `/activities/${id}`, { method: 'PUT', body: JSON.stringify({ description }) });
+/** PUT any of { description, name } to an activity. */
+export const updateActivity = (token, id, fields) =>
+  stravaFetch(token, `/activities/${id}`, { method: 'PUT', body: JSON.stringify(fields) });
