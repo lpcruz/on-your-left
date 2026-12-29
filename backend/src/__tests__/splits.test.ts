@@ -407,7 +407,7 @@ describe('isWorkoutRun', () => {
 });
 
 describe('signature line', () => {
-  const sig = 'Splits by Project Pahina · https://app.example.com/?ref=strava';
+  const sig = 'via Project Pahina - https://app.example.com/?ref=strava';
   const line = '72, 71';
   const gap = '\n\n\n';
 
@@ -439,8 +439,8 @@ describe('signature line', () => {
 
   it('replaces a signature carrying a different address', () => {
     const added = mergeIntoDescription(`felt good\n\n${line}`, line, sig);
-    const moved = mergeIntoDescription(added, '70, 71', 'Splits by Project Pahina · https://new.example.org/?ref=strava');
-    expect(moved).toBe(`felt good\n\n70, 71${gap}Splits by Project Pahina · https://new.example.org/?ref=strava`);
+    const moved = mergeIntoDescription(added, '70, 71', 'via Project Pahina - https://new.example.org/?ref=strava');
+    expect(moved).toBe(`felt good\n\n70, 71${gap}via Project Pahina - https://new.example.org/?ref=strava`);
   });
 
   it('works on the older formats too', () => {
@@ -450,8 +450,8 @@ describe('signature line', () => {
 
 describe('signatureLine', () => {
   it('is the app address tagged with ?ref=strava, and only for https', () => {
-    expect(signatureLine('https://pahina.herokuapp.com')).toBe('Splits by Project Pahina · https://pahina.herokuapp.com/?ref=strava');
-    expect(signatureLine('https://pahina.herokuapp.com/#x')).toBe('Splits by Project Pahina · https://pahina.herokuapp.com/?ref=strava');
+    expect(signatureLine('https://pahina.herokuapp.com')).toBe('via Project Pahina - https://pahina.herokuapp.com/?ref=strava');
+    expect(signatureLine('https://pahina.herokuapp.com/#x')).toBe('via Project Pahina - https://pahina.herokuapp.com/?ref=strava');
     expect(signatureLine('http://localhost:5173')).toBeNull();
     expect(signatureLine('nonsense')).toBeNull();
     expect(signatureLine('')).toBeNull();
