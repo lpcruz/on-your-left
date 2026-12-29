@@ -1,4 +1,4 @@
-import { Navigate, useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import Header from '../components/Header';
 
@@ -14,8 +14,6 @@ export default function Home() {
   const { user, loading } = useAuth();
   const [params] = useSearchParams();
   const authError = ['denied', 'error'].includes(params.get('auth') ?? '');
-
-  if (!loading && user) return <Navigate to="/profile" replace />;
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-950">
@@ -36,12 +34,21 @@ export default function Home() {
             activity description. Distance reps show each time. Tempos, hill sprints and fartleks show each lap's time
             and average mile pace — one line, no clutter.
           </p>
-          <a
-            href={`${API}/auth/strava`}
-            className="inline-flex items-center gap-2 bg-orange-500 hover:bg-orange-600 text-white font-semibold px-5 py-3 rounded-2xl transition-colors touch-manipulation"
-          >
-            Connect with Strava
-          </a>
+          {!loading && user ? (
+            <Link
+              to="/profile"
+              className="inline-flex items-center gap-2 bg-orange-500 hover:bg-orange-600 text-white font-semibold px-5 py-3 rounded-2xl transition-colors touch-manipulation"
+            >
+              Go to your workouts
+            </Link>
+          ) : (
+            <a
+              href={`${API}/auth/strava`}
+              className="inline-flex items-center gap-2 bg-orange-500 hover:bg-orange-600 text-white font-semibold px-5 py-3 rounded-2xl transition-colors touch-manipulation"
+            >
+              Connect with Strava
+            </a>
+          )}
         </section>
 
         <section className="space-y-3">
