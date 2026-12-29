@@ -3,14 +3,21 @@
  *
  * Pure functions only — no I/O — so the formatting rules are easy to test.
  *
- *   36, 35, 1:53, 1:51, 1:14, 1:14, 1:15
- *   20:00
- *   7:30, 7:15, 7:00, 6:50
+ *   Track workout:  36, 35, 1:53, 1:51, 1:14, 1:14, 1:15
+ *   Mile repeats:    7:30, 7:15, 7:00, 6:50
+ *   Pace workout:    20:00 @ 6:35/mi
+ *                    30 @ 5:20/mi, 29 @ 5:18/mi, 31 @ 5:24/mi
  *
- * - Just the time of each work lap, in order, comma-separated. Under a minute
- *   it's bare seconds ("36"); otherwise m:ss (or h:mm:ss).
- * - No distance labels or paces — the workout title (e.g. "8x400") and the
- *   athlete's own plan say what the reps were.
+ * - The time of each work lap, in order, comma-separated. Under a minute it's
+ *   bare seconds ("36"); otherwise m:ss (or h:mm:ss).
+ * - Track workouts (most work laps are a standard rep distance: 200m, 400m,
+ *   mile…) show times only; the distance is the point of the workout and the
+ *   title ("8x400") says it.
+ * - Pace workouts (tempo for time, hill sprints, fartlek — mostly non-standard
+ *   distances) add "@ average mile pace" to every lap, since pace is what matters.
+ *   The call is made per workout, not per lap, so a fartlek lap that happens
+ *   to land near 400m keeps its pace and one stray GPS lap in a track session
+ *   doesn't grow one.
  * - Warm-up, cool-down and recovery laps are left out. Many athletes record
  *   those as separate activities, and the coach only needs the work.
  *
@@ -175,6 +182,11 @@ export function classifyLaps(rawLaps: StravaLap[]): Lap[] {
 
 // ── Rendering ───────────────────────────────────────────────────────────────
 
+/** Track workout = most work laps are standard rep distances; otherwise it's pace-based. */
+export function isTrackWorkout(work: Lap[]): boolean {
+  return work.filter((l) => l.std !== null).length > work.length / 2;
+}
+
 /**
  * One line: the time of every work lap, in order. Recovery/warm-up/cool-down laps are skipped.
  * Returns null if there are no work laps.
@@ -183,7 +195,10 @@ export function buildSplitsBlock(rawLaps: StravaLap[] | null | undefined): strin
   const work = classifyLaps(rawLaps ?? []).filter((l) => l.role === 'work');
   if (work.length === 0) return null;
 
-  let text = work.map((l) => formatSplit(l.seconds)).join(', ');
+  const withPace = !isTrackWorkout(work);
+  let text = work
+    .map((l) => (withPace ? `${formatSplit(l.seconds)} @ ${formatPace(l.paceSeconds, l.meters)}/mi` : formatSplit(l.seconds)))
+    .join(', ');
 
   if (text.length > MAX_BLOCK_CHARS) {
     text = text.slice(0, MAX_BLOCK_CHARS);
@@ -198,10 +213,10 @@ const LEGACY_RE = new RegExp(
   `${LEGACY_START}[\\s\\S]*?${LEGACY_END.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`
 );
 // We write no label, so we recognise our own line by its shape: nothing but times (m:ss, or bare
-// seconds like "36"), commas — optionally cut off with " …". Lines from earlier versions, which
-// also had rep labels (400m, 2 mi, 5k), "@ pace/mi" and " | ", still match so they get replaced.
+// seconds like "36"), optional "@ pace/mi", commas — optionally cut off with " …". Lines from
+// earlier versions, which also had rep labels (400m, 2 mi, 5k) and " | ", still match so they get replaced.
 const TIME = String.raw`\d+(?::\d\d){1,2}`;
-const ITEM = String.raw`(?:(?:\d+m|\d+ mi|\d+k) )?(?:${TIME}(?: @ ${TIME}/mi)?|\d{1,2})`;
+const ITEM = String.raw`(?:(?:\d+m|\d+ mi|\d+k) )?(?:${TIME}|\d{1,2})(?: @ ${TIME}/mi)?`;
 const LINE_RE = new RegExp(String.raw`^${ITEM}(?:(?:, | \| )${ITEM})*(?: …)?$`, 'm');
 
 /** Replace our previous splits (old block or numbers-only line) in a description, or append. */

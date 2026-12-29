@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  buildSplitsBlock, formatSplit, classifyLaps, formatDuration, formatPace,
+  buildSplitsBlock, formatSplit, isTrackWorkout, classifyLaps, formatDuration, formatPace,
   isWorkoutRun, matchStandardDistance, mergeIntoDescription,
 } from '../lib/splits.ts';
 
@@ -58,20 +58,20 @@ describe('ladder', () => {
 
 describe('time-based tempo', () => {
   it('shows time @ average mile pace', () => {
-    expect(buildSplitsBlock([lap(MI * 1.5, 720), lap(MI * 3.04, 1200), lap(MI, 600)])).toBe('20:00');
+    expect(buildSplitsBlock([lap(MI * 1.5, 720), lap(MI * 3.04, 1200), lap(MI, 600)])).toBe('20:00 @ 6:35/mi');
   });
   it('works when warm-up/cool-down were recorded separately (single lap)', () => {
-    expect(buildSplitsBlock([lap(MI * 3.04, 1200)])).toBe('20:00');
+    expect(buildSplitsBlock([lap(MI * 3.04, 1200)])).toBe('20:00 @ 6:35/mi');
   });
   it('still reads as time-based when distance lands near a standard (5k)', () => {
-    expect(buildSplitsBlock([lap(MI, 560), lap(5000, 1200), lap(MI, 600)])).toBe('20:00');
+    expect(buildSplitsBlock([lap(MI, 560), lap(5000, 1200), lap(MI, 600)])).toBe('20:00 @ 6:26/mi');
   });
 });
 
 describe('fartlek / hill sprints at non-standard distances', () => {
   it('lists each lap as time @ pace', () => {
     const text = buildSplitsBlock([lap(MI, 600), lap(260, 60), lap(300, 150), lap(270, 62), lap(300, 150), lap(MI, 620)]);
-    expect(text).toBe('1:00, 1:02');
+    expect(text).toBe('1:00 @ 6:11/mi, 1:02 @ 6:10/mi');
   });
 });
 
@@ -102,7 +102,35 @@ describe('flat splits line', () => {
       lap(200, 36), lap(210, 35), lap(600, 113), lap(600, 111), lap(400, 74), lap(400, 74), lap(400, 75),
     ]);
     expect(text).toBe('36, 35, 1:53, 1:51, 1:14, 1:14, 1:15');
-    expect(text).not.toMatch(/[|@]|\d+m\b/);
+    expect(text).not.toMatch(/[|@]|\d+m\b/); // a track session: times only
+  });
+});
+
+describe('track vs pace workouts', () => {
+  const hill = (s: number) => lap(s * 4.1, s); // ~6:30/mi; 120-130m, nowhere near a standard rep distance
+  it('hill sprints are pace-based: sub-minute times keep their pace', () => {
+    const text = buildSplitsBlock([hill(30), lap(120, 100), hill(29), lap(120, 100), hill(31)]);
+    expect(text).toMatch(/^30 @ \d:\d\d\/mi, 29 @ \d:\d\d\/mi, 31 @ \d:\d\d\/mi$/);
+  });
+  it('a fartlek lap that lands near 400m keeps its pace (decided per workout)', () => {
+    const text = buildSplitsBlock([lap(MI * 0.6, 180), lap(402, 72), lap(MI * 0.45, 130)])!;
+    expect(text.split(', ')).toHaveLength(3);
+    expect(text.split(', ').every((x) => x.includes('@'))).toBe(true);
+  });
+  it('a track workout with one stray non-standard lap stays times-only', () => {
+    const text = buildSplitsBlock([lap(400, 72), lap(400, 71), lap(400, 73), lap(437, 80), lap(400, 72)])!;
+    expect(text).toBe('1:12, 1:11, 1:13, 1:20, 1:12');
+  });
+  it('isTrackWorkout needs a strict majority of standard distances', () => {
+    const work = (stds: boolean[]) => stds.map((x) => ({ std: x ? { m: 400, label: '400m' } : null })) as never;
+    expect(isTrackWorkout(work([true, true, false]))).toBe(true);
+    expect(isTrackWorkout(work([true, false]))).toBe(false);
+  });
+  it('lines with pace are recognised on re-run (no duplicate lines, no update loop)', () => {
+    const line = '30 @ 5:10/mi, 29 @ 5:12/mi';
+    const once = mergeIntoDescription('hi', line);
+    expect(mergeIntoDescription(once, line)).toBe(once);
+    expect(mergeIntoDescription(`hi\n30 @ 5:00/mi\nbye`, line)).toBe(`hi\n${line}\nbye`);
   });
 });
 
