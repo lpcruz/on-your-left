@@ -45,6 +45,7 @@ export default function ReportIssueDialog({ onClose }: { onClose: () => void }) 
       'workout title': user?.auto_title,
       'change from previous rep': user?.show_changes,
       'fix late-lapped reps': user?.calibrate_reps,
+      'signature line': user?.show_signature,
     },
   }), [pathname, theme, user]);
 

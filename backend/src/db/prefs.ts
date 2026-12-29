@@ -1,6 +1,6 @@
 import supabase from './client.ts';
 
-export type OptionalPref = 'show_changes' | 'calibrate_reps';
+export type OptionalPref = 'show_changes' | 'calibrate_reps' | 'show_signature';
 
 /**
  * Reads one opt-in preference on its own (not in the shared user selects), so a database that

@@ -9,9 +9,10 @@ export interface User {
   auto_title?: boolean;
   show_changes?: boolean;
   calibrate_reps?: boolean;
+  show_signature?: boolean;
 }
 
-export type PrefKey = 'auto_describe' | 'auto_title' | 'show_changes' | 'calibrate_reps';
+export type PrefKey = 'auto_describe' | 'auto_title' | 'show_changes' | 'calibrate_reps' | 'show_signature';
 
 /** A saved workout row from GET /api/workouts. */
 export interface Workout {

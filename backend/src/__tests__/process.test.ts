@@ -4,12 +4,13 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 let titleWritten: string | null = null;
 let showChanges: boolean | null = null;
 let calibrateReps: boolean | null = null;
+let showSignature: boolean | null = null;
 vi.mock('../db/client.ts', () => ({
   default: {
     from: () => ({
       upsert: vi.fn().mockResolvedValue({ error: null }),
       update: () => ({ eq: vi.fn() }),
-      select: (cols: string) => ({ eq: () => ({ maybeSingle: async () => (cols === 'show_changes' ? { data: { show_changes: showChanges }, error: null } : cols === 'calibrate_reps' ? { data: { calibrate_reps: calibrateReps }, error: null } : { data: titleWritten ? { title_written: titleWritten } : null }) }) }),
+      select: (cols: string) => ({ eq: () => ({ maybeSingle: async () => (cols === 'show_changes' ? { data: { show_changes: showChanges }, error: null } : cols === 'calibrate_reps' ? { data: { calibrate_reps: calibrateReps }, error: null } : cols === 'show_signature' ? { data: { show_signature: showSignature }, error: null } : { data: titleWritten ? { title_written: titleWritten } : null }) }) }),
     }),
   },
 }));
@@ -37,6 +38,7 @@ beforeEach(() => {
   titleWritten = null;
   showChanges = null;
   calibrateReps = null;
+  showSignature = null;
   activity = { id: 99, type: 'Run', workout_type: 3, name: 'Track', description: 'felt good', laps };
   mockFetch(async (_url, init) => {
     if (init?.method === 'PUT') {
@@ -89,6 +91,38 @@ describe('processActivity', () => {
     });
     it('is off unless set', async () => {
       expect((await processActivity(user, 99, { dryRun: true })).text).toBe('72, 71');
+    });
+  });
+
+  describe('signature', () => {
+    const sig = 'find your pahina - https://app.example.com/?ref=strava';
+    beforeEach(() => { process.env.FRONTEND_URL = 'https://app.example.com'; });
+
+    it('is added under the splits when the user has it on', async () => {
+      showSignature = true;
+      await processActivity(user, 99);
+      expect(puts[0].description).toBe(`felt good\n\n72, 71\n\n\n${sig}`);
+    });
+    it('is left out when off', async () => {
+      await processActivity(user, 99);
+      expect(puts[0].description).not.toContain('Project Pahina');
+    });
+    it('is removed from an activity that has it once the user turns it off', async () => {
+      activity.description = `felt good\n\n72, 71\n\n\n${sig}`;
+      const r = await processActivity(user, 99);
+      expect(r.status).toBe('updated');
+      expect(puts[0].description).toBe('felt good\n\n72, 71');
+    });
+    it('does nothing on the echo of our own write (no loop)', async () => {
+      showSignature = true;
+      activity.description = `felt good\n\n72, 71\n\n\n${sig}`;
+      expect((await processActivity(user, 99)).status).toBe('unchanged');
+    });
+    it('is never written outside production (non-https address)', async () => {
+      showSignature = true;
+      process.env.FRONTEND_URL = 'http://localhost:5173';
+      await processActivity(user, 99);
+      expect(puts[0].description).not.toContain('Project Pahina');
     });
   });
 

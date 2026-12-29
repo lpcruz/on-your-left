@@ -13,6 +13,7 @@ import supabase from '../db/client.ts';
 import { buildSplitsBlock, isWorkoutRun, mergeIntoDescription } from '../lib/splits.ts';
 import { buildWorkoutTitle, isGenericTitle } from '../lib/title.ts';
 import { calibrateLaps, needsCalibration } from '../lib/calibrate.ts';
+import { signatureLine } from '../lib/signature.ts';
 import { readFlag } from '../db/prefs.ts';
 import { getActivity, getActivityStreams, getUserAccessToken, updateActivity } from '../strava/client.ts';
 import type { ProcessResult, StravaActivity, TokenUser } from '../types.ts';
@@ -90,7 +91,8 @@ export async function processActivity(
   const body: { description?: string; name?: string } = {};
 
   if (writeDescription) {
-    const description = mergeIntoDescription(activity.description, block);
+    const signature = (await readFlag(user.id, 'show_signature')) ? signatureLine() : null;
+    const description = mergeIntoDescription(activity.description, block, signature);
     if (description !== (activity.description ?? '')) body.description = description;
   }
 

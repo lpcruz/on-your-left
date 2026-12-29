@@ -198,11 +198,12 @@ router.get('/me', async (req, res) => {
     if (error || !user) return res.status(401).json({ user: null });
 
     // Read separately so this keeps working before these optional columns have been added.
-    const [show_changes, calibrate_reps] = await Promise.all([
+    const [show_changes, calibrate_reps, show_signature] = await Promise.all([
       readFlag(payload.userId, 'show_changes'),
       readFlag(payload.userId, 'calibrate_reps'),
+      readFlag(payload.userId, 'show_signature'),
     ]);
-    res.json({ user: { ...user, show_changes, calibrate_reps } });
+    res.json({ user: { ...user, show_changes, calibrate_reps, show_signature } });
   } catch {
     res.status(401).json({ user: null });
   }
@@ -235,7 +236,7 @@ router.patch('/preferences', async (req, res) => {
   try {
     const payload = jwt.verify(token, JWT_SECRET) as SessionPayload;
     const updates: Record<string, boolean> = {};
-    for (const key of ['auto_describe', 'auto_title', 'show_changes', 'calibrate_reps']) {
+    for (const key of ['auto_describe', 'auto_title', 'show_changes', 'calibrate_reps', 'show_signature']) {
       if (key in req.body) {
         if (typeof req.body[key] !== 'boolean') return res.status(400).json({ error: `${key} must be a boolean` });
         updates[key] = req.body[key];
@@ -247,7 +248,7 @@ router.patch('/preferences', async (req, res) => {
       .from('users')
       .update(updates)
       .eq('id', payload.userId)
-      .select('id, auto_describe, auto_title, show_changes, calibrate_reps')
+      .select('id, auto_describe, auto_title, show_changes, calibrate_reps, show_signature')
       .single();
 
     if (error) {

@@ -1,3 +1,4 @@
+import { signatureLine } from '../lib/signature.ts';
 import { describe, it, expect } from 'vitest';
 import { buildWorkoutTitle as title } from '../lib/title.ts';
 import {
@@ -402,5 +403,57 @@ describe('isWorkoutRun', () => {
     expect(isWorkoutRun({ type: 'Run', workout_type: 0, name: 'Easy' })).toBe(false);
     expect(isWorkoutRun({ type: 'Run', workout_type: 1, name: 'Race' })).toBe(false);
     expect(isWorkoutRun({ type: 'Ride', workout_type: 3, name: 'Workout' })).toBe(false);
+  });
+});
+
+describe('signature line', () => {
+  const sig = 'find your pahina - https://app.example.com/?ref=strava';
+  const line = '72, 71';
+  const gap = '\n\n\n';
+
+  it('is the very last thing, after a gap of blank lines', () => {
+    expect(mergeIntoDescription('felt good', line, sig)).toBe(`felt good\n\n${line}${gap}${sig}`);
+    expect(mergeIntoDescription('', line, sig)).toBe(`${line}${gap}${sig}`);
+  });
+
+  it('stays last when the athlete wrote more text after the splits', () => {
+    expect(mergeIntoDescription(`${line}\n\nsee you out there`, '70, 71', sig)).toBe(`70, 71\n\nsee you out there${gap}${sig}`);
+  });
+
+  it('moves to the end if the athlete added text below an old signature', () => {
+    const edited = `${line}${gap}${sig}\n\nP.S. rain!`;
+    expect(mergeIntoDescription(edited, line, sig)).toBe(`${line}\n\nP.S. rain!${gap}${sig}`);
+  });
+
+  it('is idempotent: merging our own output changes nothing (no webhook echo loop)', () => {
+    const once = mergeIntoDescription('felt good', line, sig);
+    expect(mergeIntoDescription(once, line, sig)).toBe(once);
+  });
+
+  it('is removed, with its blank lines, when the toggle goes off', () => {
+    const on = mergeIntoDescription('felt good\n\nsee you out there', line, sig);
+    expect(mergeIntoDescription(on, line)).toBe(mergeIntoDescription('felt good\n\nsee you out there', line));
+    expect(mergeIntoDescription(on, line)).not.toContain('Project Pahina');
+    expect(mergeIntoDescription(on, line).endsWith('\n')).toBe(false);
+  });
+
+  it('replaces a signature carrying a different address', () => {
+    const added = mergeIntoDescription(`felt good\n\n${line}`, line, sig);
+    const moved = mergeIntoDescription(added, '70, 71', 'find your pahina - https://new.example.org/?ref=strava');
+    expect(moved).toBe(`felt good\n\n70, 71${gap}find your pahina - https://new.example.org/?ref=strava`);
+  });
+
+  it('works on the older formats too', () => {
+    expect(mergeIntoDescription('hi\n1:12, 1:11', line, sig)).toBe(`hi\n${line}${gap}${sig}`);
+  });
+});
+
+describe('signatureLine', () => {
+  it('is the app address tagged with ?ref=strava, and only for https', () => {
+    expect(signatureLine('https://pahina.herokuapp.com')).toBe('find your pahina - https://pahina.herokuapp.com/?ref=strava');
+    expect(signatureLine('https://pahina.herokuapp.com/#x')).toBe('find your pahina - https://pahina.herokuapp.com/?ref=strava');
+    expect(signatureLine('http://localhost:5173')).toBeNull();
+    expect(signatureLine('nonsense')).toBeNull();
+    expect(signatureLine('')).toBeNull();
   });
 });
