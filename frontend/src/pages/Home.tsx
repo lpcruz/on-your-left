@@ -31,6 +31,25 @@ export default function Home() {
           </div>
         )}
 
+        <aside
+          aria-label="What “pahina” means"
+          className="font-serif border-l-4 border-orange-500 bg-white dark:bg-gray-900 rounded-r-2xl border-y border-r border-gray-200 dark:border-gray-800 px-5 py-4 space-y-2"
+        >
+          <p className="flex flex-wrap items-baseline gap-x-3">
+            <span className="text-3xl font-bold text-gray-900 dark:text-gray-100">pa·hi·na</span>
+            <span className="text-sm text-gray-500">pah-HEE-nah</span>
+          </p>
+          <p className="text-sm italic text-gray-500">noun · Tagalog</p>
+          <ol className="list-decimal list-outside ml-5 space-y-1 text-gray-800 dark:text-gray-200">
+            <li>A page: one leaf of a book or a notebook.</li>
+            <li>A coach’s written record of a workout, each rep in order.</li>
+          </ol>
+          <p className="text-xs text-gray-500">
+            <span className="italic">Etymology:</span> borrowed into Tagalog from Spanish <span className="italic">página</span>,
+            from Latin <span className="italic">pagina</span>.
+          </p>
+        </aside>
+
         <section className="space-y-3">
           <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100 leading-tight">
             Your coach sees your exact splits — without you typing them.
