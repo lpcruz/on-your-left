@@ -14,6 +14,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Lockfiles must use the public npm registry
+        run: |
+          if grep -rhoE '"resolved": "https?://[^"]+' package-lock.json backend/package-lock.json frontend/package-lock.json | grep -v '^"resolved": "https://registry.npmjs.org/'; then
+            echo "::error::A lockfile points at a non-public registry. Check your npm config before committing."
+            exit 1
+          fi
+
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
