@@ -115,13 +115,16 @@ export function formatMiles(meters: number): string {
 
 // ── Classification ──────────────────────────────────────────────────────────
 
+/** How far (as a fraction) a lap may be from a standard distance and still count as that rep. */
+const STD_TOLERANCE = 0.05; // watch GPS on a track routinely reads 300m as 310m
+
 /** Nearest standard rep distance if the lap is within GPS-noise tolerance. */
 export function matchStandardDistance(meters: number): StdDistance | null {
   let best: StdDistance | null = null;
   let bestErr = Infinity;
   for (const d of STANDARD_DISTANCES) {
     const err = Math.abs(meters - d.m);
-    const tol = Math.max(d.m * 0.03, 8);
+    const tol = Math.max(d.m * STD_TOLERANCE, 8);
     if (err <= tol && err / d.m < bestErr) {
       best = d;
       bestErr = err / d.m;
@@ -239,6 +242,7 @@ export function classifyLaps(rawLaps: StravaLap[]): Lap[] {
     l.role = i < first ? 'warmup' : i > last ? 'cooldown' : 'rest';
   });
   markTimedReps(laps);
+  adoptNeighbourDistance(laps);
   return laps;
 }
 
@@ -272,6 +276,32 @@ function markTimedReps(laps: Lap[]): void {
     }
     start = end;
   }
+}
+
+/**
+ * A rep that misses its standard distance by more than GPS noise explains — typically the first one
+ * of a set, where the watch locks on late or the lap button is hit a few metres early — takes the
+ * distance of the neighbouring rep it clearly belongs to: same time (within 12%) and within 15% of
+ * that distance. So "215m in 36s" next to "200m in 37s" is the first of 2x200, not a stray timed lap.
+ * Runs after markTimedReps so a hill-sprint set whose first rep landed on 200m by coincidence has
+ * already been cleared and can't pull its neighbours in.
+ */
+function adoptNeighbourDistance(laps: Lap[]): void {
+  const work = laps.filter((l) => l.role === 'work');
+  const snapshot = work.map((l) => l.std);
+  work.forEach((l, i) => {
+    if (l.std) return;
+    for (const j of [i - 1, i + 1]) {
+      const std = snapshot[j];
+      const nb = work[j];
+      if (!std || !nb) continue;
+      const timeRatio = Math.max(l.seconds, nb.seconds) / Math.min(l.seconds, nb.seconds);
+      if (timeRatio <= 1.12 && Math.abs(l.meters - std.m) / std.m <= 0.15 && l.seconds < TEMPO_MIN_SECONDS) {
+        l.std = std;
+        return;
+      }
+    }
+  });
 }
 
 // ── Rendering ───────────────────────────────────────────────────────────────

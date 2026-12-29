@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { buildWorkoutTitle as title } from '../lib/title.ts';
 import {
   buildSplitsBlock, formatSplit, formatChange, paceFlags, gradeAdjustedSeconds, paceLabel, classifyLaps, formatDuration, formatPace,
   isWorkoutRun, matchStandardDistance, mergeIntoDescription,
@@ -113,7 +114,7 @@ describe('track vs pace workouts', () => {
     expect(text).toMatch(/^30 @ \d:\d\d\/mi, 29 @ \d:\d\d\/mi, 31 @ \d:\d\d\/mi$/);
   });
   it('a fartlek lap that lands near 400m keeps its pace (decided per workout)', () => {
-    const text = buildSplitsBlock([lap(MI * 0.6, 180), lap(402, 72), lap(MI * 0.45, 130)])!;
+    const text = buildSplitsBlock([lap(MI * 0.55, 165), lap(402, 72), lap(MI * 0.45, 130)])!;
     expect(text.split(', ')).toHaveLength(3);
     expect(text.split(', ').every((x) => x.includes('@'))).toBe(true);
   });
@@ -292,6 +293,33 @@ describe('stray slivers (GPS remainder / double lap press)', () => {
   });
   it('a lone sliver leaves nothing to report', () => {
     expect(buildSplitsBlock([lap(14, 2)])).toBeNull();
+  });
+});
+
+describe('GPS-sloppy distances: 2x200, 1x800, 4x300', () => {
+  // Distances as a watch really reads them: first 200 starts late (a long 214m), 300s read ~310m
+  const session = () => [
+    lap(1609, 480),                                   // warm-up
+    lap(214, 36), lap(150, 90), lap(201, 37), lap(150, 90),
+    lap(812, 148), lap(150, 120),
+    lap(294, 53), lap(150, 90), lap(310, 53), lap(150, 90), lap(310, 53), lap(150, 90), lap(310, 53),
+    lap(MI, 640),                                     // cool-down
+  ];
+  it('treats all of them as track reps: times only, no pace', () => {
+    expect(buildSplitsBlock(session())).toBe('36, 37, 2:28, 53, 53, 53, 53');
+  });
+  it('titles it like the athlete would', () => {
+    expect(title(session())).toBe('2x200, 1x800, 4x300');
+  });
+  it('300m reps read as 310m or 294m still match 300m', () => {
+    expect(matchStandardDistance(310)?.label).toBe('300m');
+    expect(matchStandardDistance(294)?.label).toBe('300m');
+    expect(matchStandardDistance(450)).toBeNull();
+  });
+  it('does not pull a hill-sprint set onto a standard distance', () => {
+    const hill = (s: number, d: number) => lap(d, s);
+    const text = buildSplitsBlock([hill(41, 196), lap(215, 80), hill(40, 181), lap(205, 78), hill(43, 188), lap(185, 82), hill(41, 184)])!;
+    expect(text.split(', ').every((x) => x.includes('@'))).toBe(true);
   });
 });
 
