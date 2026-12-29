@@ -101,21 +101,21 @@ describe('processActivity', () => {
     it('is added under the splits when the user has it on', async () => {
       showSignature = true;
       await processActivity(user, 99);
-      expect(puts[0].description).toBe(`felt good\n\n72, 71\n${sig}`);
+      expect(puts[0].description).toBe(`felt good\n\n72, 71\n\n\n${sig}`);
     });
     it('is left out when off', async () => {
       await processActivity(user, 99);
       expect(puts[0].description).not.toContain('Project Pahina');
     });
     it('is removed from an activity that has it once the user turns it off', async () => {
-      activity.description = `felt good\n\n72, 71\n${sig}`;
+      activity.description = `felt good\n\n72, 71\n\n\n${sig}`;
       const r = await processActivity(user, 99);
       expect(r.status).toBe('updated');
       expect(puts[0].description).toBe('felt good\n\n72, 71');
     });
     it('does nothing on the echo of our own write (no loop)', async () => {
       showSignature = true;
-      activity.description = `felt good\n\n72, 71\n${sig}`;
+      activity.description = `felt good\n\n72, 71\n\n\n${sig}`;
       expect((await processActivity(user, 99)).status).toBe('unchanged');
     });
     it('is never written outside production (non-https address)', async () => {

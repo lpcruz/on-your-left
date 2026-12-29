@@ -24,7 +24,7 @@
  * Note: Strava's API only exposes whole seconds for lap times.
  */
 
-import { SIGNATURE_RE } from './signature.ts';
+import { SIGNATURE_GAP, stripSignature } from './signature.ts';
 import type { Lap, StdDistance, StravaActivity, StravaLap } from '../types.ts';
 
 export const METERS_PER_MILE = 1609.344;
@@ -461,15 +461,17 @@ const LINE_RE = new RegExp(String.raw`^${ITEM}(?:(?:, | \| )${ITEM})*(?: …)?$`
 
 /**
  * Replace our previous splits (old block or numbers-only line) in a description, or append.
- * With a `signature`, it goes on the line right under the splits; any signature we wrote before
- * is removed first, so changing or turning it off updates the description cleanly.
+ * With a `signature`, it is always the very last thing in the description, after a gap of blank
+ * lines; any signature we wrote before is removed first, so moving, changing or turning it off
+ * updates the description cleanly.
  */
 export function mergeIntoDescription(existing: string | null | undefined, block: string, signature: string | null = null): string {
-  const current = (existing ?? '').replace(SIGNATURE_RE, '');
-  const out = signature ? `${block}\n${signature}` : block;
-  if (LEGACY_RE.test(current)) return current.replace(LEGACY_RE, () => out);
-  if (LINE_RE.test(current)) return current.replace(LINE_RE, () => out);
-  return current.trim() ? `${current.trimEnd()}\n\n${out}` : out;
+  const current = stripSignature(existing ?? '');
+  let merged: string;
+  if (LEGACY_RE.test(current)) merged = current.replace(LEGACY_RE, () => block);
+  else if (LINE_RE.test(current)) merged = current.replace(LINE_RE, () => block);
+  else merged = current.trim() ? `${current.trimEnd()}\n\n${block}` : block;
+  return signature ? `${merged.trimEnd()}${SIGNATURE_GAP}${signature}` : merged;
 }
 
 // ── Activity detection ──────────────────────────────────────────────────────

@@ -346,7 +346,7 @@ export default function ProfilePage() {
             <div className="flex-1">
               <p className="text-sm font-medium text-gray-900 dark:text-gray-100">Add a “Splits by Project Pahina” line</p>
               <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-                Puts one short line with a link to this app under the splits in your activity description, so people who
+                Adds one short line with a link to this app at the very bottom of your activity description, so people who
                 see your workouts can find it. It's the only thing it adds besides the splits, and it comes off the next
                 time an activity is updated if you turn this off.
               </p>
