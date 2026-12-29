@@ -42,6 +42,55 @@ function WorkoutRow({ w }) {
   );
 }
 
+function ResultPanel({ result, writing, written, onWrite }) {
+  const notes = {
+    'skipped-not-workout': 'That run isn\'t labeled "Workout" on Strava (or its title doesn\'t contain "workout"), so it would be skipped.',
+    'skipped-no-laps': 'No usable laps on that activity, so there\'s nothing to write.',
+  };
+
+  return (
+    <div className="px-5 pb-4 pt-1 space-y-3">
+      {result.error ? (
+        <p className="text-sm text-red-500">{result.error}</p>
+      ) : result.status !== 'preview' && result.status !== 'unchanged' ? (
+        <p className="text-sm text-gray-700 dark:text-gray-300">{notes[result.status] ?? result.status}</p>
+      ) : (
+        <>
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wide text-gray-500 mb-1">Description</p>
+            <pre className="text-sm whitespace-pre-wrap bg-gray-50 dark:bg-gray-950 border border-gray-200 dark:border-gray-800 rounded-xl p-3 text-gray-800 dark:text-gray-200">{result.text}</pre>
+          </div>
+          {result.title && (
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wide text-gray-500 mb-1">Title</p>
+              <p className="text-sm text-gray-800 dark:text-gray-200">
+                <span className="font-mono">{result.title}</span>
+                <span className="text-xs text-gray-500">
+                  {result.titleApplies
+                    ? ` — would replace "${result.currentTitle}"`
+                    : result.title === result.currentTitle
+                      ? ' — already set'
+                      : ' — not applied (title toggle is off, or the current title is yours)'}
+                </span>
+              </p>
+            </div>
+          )}
+          {result.status === 'preview' && (
+            <button
+              onClick={onWrite}
+              disabled={writing || !!written}
+              className="text-sm font-semibold bg-orange-500 hover:bg-orange-600 disabled:opacity-60 text-white px-4 py-2 rounded-xl touch-manipulation"
+            >
+              {writing ? 'Writing…' : 'Write to Strava'}
+            </button>
+          )}
+          {written && <p className="text-xs text-gray-700 dark:text-gray-300">{written}</p>}
+        </>
+      )}
+    </div>
+  );
+}
+
 function PreviewSection() {
   const [candidates, setCandidates] = useState(null);
   const [input, setInput] = useState('');
@@ -57,7 +106,10 @@ function PreviewSection() {
       .catch(() => setCandidates([]));
   }, []);
 
+  const isOpen = (id) => result && String(result.id) === String(id);
+
   async function preview(id) {
+    if (isOpen(id)) { setResult(null); return; } // second click collapses
     setBusyId(id);
     setResult(null);
     setWritten(null);
@@ -90,11 +142,6 @@ function PreviewSection() {
     else setResult({ error: 'Paste a Strava activity link or ID.' });
   }
 
-  const notes = {
-    'skipped-not-workout': 'That run isn\'t labeled "Workout" on Strava (or its title doesn\'t contain "workout"), so it would be skipped.',
-    'skipped-no-laps': 'No usable laps on that activity, so there\'s nothing to write.',
-  };
-
   return (
     <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800">
       <div className="p-5 border-b border-gray-100 dark:border-gray-800">
@@ -112,6 +159,12 @@ function PreviewSection() {
         <button type="submit" className="text-sm font-semibold text-orange-500 px-3 touch-manipulation">Preview</button>
       </form>
 
+      {result && !candidates?.some((a) => String(a.id) === String(result?.id)) && (
+        <div className="border-b border-gray-100 dark:border-gray-800 pt-3">
+          <ResultPanel result={result} writing={writing} written={written} onWrite={write} />
+        </div>
+      )}
+
       {candidates === null ? (
         <p className="p-5 text-sm text-gray-500">Loading recent workouts…</p>
       ) : candidates.length === 0 ? (
@@ -119,67 +172,29 @@ function PreviewSection() {
       ) : (
         <div className="divide-y divide-gray-100 dark:divide-gray-800">
           {candidates.map((a) => (
-            <div key={a.id} className="px-5 py-3 flex items-center gap-3">
-              <div className="flex-1 min-w-0">
-                <p className="text-sm text-gray-900 dark:text-gray-100 truncate">{a.name}</p>
-                <p className="text-xs text-gray-500">
-                  {new Date(a.start_date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
-                  {' · '}{(a.distance / 1609.344).toFixed(1)} mi
-                </p>
+            <div key={a.id}>
+              <div className="px-5 py-3 flex items-center gap-3">
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm text-gray-900 dark:text-gray-100 truncate">{a.name}</p>
+                  <p className="text-xs text-gray-500">
+                    {new Date(a.start_date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
+                    {' · '}{(a.distance / 1609.344).toFixed(1)} mi
+                  </p>
+                </div>
+                <button
+                  onClick={() => preview(a.id)}
+                  disabled={busyId === a.id}
+                  className="text-sm font-semibold text-orange-500 touch-manipulation disabled:opacity-60"
+                >
+                  {busyId === a.id ? '…' : isOpen(a.id) ? 'Hide' : 'Preview'}
+                </button>
               </div>
-              <button
-                onClick={() => preview(a.id)}
-                disabled={busyId === a.id}
-                className="text-sm font-semibold text-orange-500 touch-manipulation disabled:opacity-60"
-              >
-                {busyId === a.id ? '…' : 'Preview'}
-              </button>
+              {isOpen(a.id) && <ResultPanel result={result} writing={writing} written={written} onWrite={write} />}
             </div>
           ))}
         </div>
       )}
 
-      {result && (
-        <div className="p-5 border-t border-gray-100 dark:border-gray-800 space-y-3">
-          {result.error ? (
-            <p className="text-sm text-red-500">{result.error}</p>
-          ) : result.status !== 'preview' && result.status !== 'unchanged' ? (
-            <p className="text-sm text-gray-700 dark:text-gray-300">{notes[result.status] ?? result.status}</p>
-          ) : (
-            <>
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-wide text-gray-500 mb-1">Description</p>
-                <pre className="text-sm whitespace-pre-wrap bg-gray-50 dark:bg-gray-950 border border-gray-200 dark:border-gray-800 rounded-xl p-3 text-gray-800 dark:text-gray-200">{result.text}</pre>
-              </div>
-              {result.title && (
-                <div>
-                  <p className="text-xs font-semibold uppercase tracking-wide text-gray-500 mb-1">Title</p>
-                  <p className="text-sm text-gray-800 dark:text-gray-200">
-                    <span className="font-mono">{result.title}</span>
-                    <span className="text-xs text-gray-500">
-                      {result.titleApplies
-                        ? ` — would replace "${result.currentTitle}"`
-                        : result.title === result.currentTitle
-                          ? ' — already set'
-                          : ' — not applied (title toggle is off, or the current title is yours)'}
-                    </span>
-                  </p>
-                </div>
-              )}
-              {result.status === 'preview' && (
-                <button
-                  onClick={write}
-                  disabled={writing || !!written}
-                  className="text-sm font-semibold bg-orange-500 hover:bg-orange-600 disabled:opacity-60 text-white px-4 py-2 rounded-xl touch-manipulation"
-                >
-                  {writing ? 'Writing…' : 'Write to Strava'}
-                </button>
-              )}
-              {written && <p className="text-xs text-gray-700 dark:text-gray-300">{written}</p>}
-            </>
-          )}
-        </div>
-      )}
     </div>
   );
 }
