@@ -457,3 +457,39 @@ describe('signatureLine', () => {
     expect(signatureLine('')).toBeNull();
   });
 });
+
+describe('whole-minute timed reps that land on a standard distance', () => {
+  // ~1000m in 4:00 is 6:26/mi: a steady runner's 4 minutes keeps landing on the same distance
+  const set = (work: [number, number][]) => [
+    lap(MI, 600), // warm-up
+    ...work.flatMap(([m, s], i) => [lap(m, s), ...(i < work.length - 1 ? [lap(250, 120)] : [])]),
+    lap(MI, 620), // cool-down
+  ];
+
+  it('4:00 reps show pace even though they all cover ~1000m', () => {
+    const laps = set([[1002, 240], [998, 240], [1005, 241], [1001, 239], [999, 240]]);
+    const text = buildSplitsBlock(laps)!;
+    expect(text.split(', ')).toHaveLength(5);
+    expect(text.split(', ').every((t) => t.includes(' @ '))).toBe(true);
+    expect(title(laps)).toBe('5x4min on/2min off');
+  });
+
+  it('with change arrows on, the reps carry pace (not just 4:00, 4:00 (=))', () => {
+    const laps = set([[1002, 240], [998, 240], [1005, 241], [1001, 239], [999, 240]]);
+    const parts = buildSplitsBlock(laps, { showChanges: true })!.split(', ');
+    expect(parts[0]).toMatch(/^4:00 @ \d:\d\d\/mi$/);
+    expect(parts[1]).toMatch(/^4:00 \(=\) @ \d:\d\d\/mi$/);
+  });
+
+  it('1000m reps with ordinary, uneven times are still times only', () => {
+    const laps = set([[1002, 210], [998, 208], [1005, 211], [1001, 209]]);
+    const text = buildSplitsBlock(laps)!;
+    expect(text).not.toContain('@');
+    expect(title(laps)).toBe('4x1000');
+  });
+
+  it('a set of 1:00 quarters is not mistaken for timed minutes', () => {
+    const laps = set([[400, 60], [401, 60], [399, 61], [400, 59]]);
+    expect(buildSplitsBlock(laps)).not.toContain('@');
+  });
+});
