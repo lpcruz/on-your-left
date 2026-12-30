@@ -66,6 +66,15 @@ account can always sign back in. To go invite-only, set `INVITE_CODE` (any secre
 unset for open sign-up. A browser that used a valid link, or has signed in before, is remembered, so returning users don't need
 the link again (on a new device they do).
 
+**Catching runs labelled "Workout" after upload (free, no add-on).** Strava's webhook only fires when an activity's title, type
+or privacy changes, so setting the run's workout-type dropdown to Workout later sends nothing. A GitHub Actions workflow
+(`.github/workflows/poll.yml`) therefore calls `POST /internal/poll` every 30 minutes, and the app writes any recent workout it
+hasn't written yet. Setup: pick a random string, set it as the `CRON_SECRET` config var on Heroku, and add two repo secrets
+under Settings → Secrets and variables → Actions: `CRON_SECRET` (the same string) and `APP_URL` (the app's address, no trailing
+slash). Without them the workflow does nothing and the endpoint answers 404. It uses one Strava list request per athlete per
+run (about 480 a day for 10 athletes), plus a fetch for each new workout. Scheduled runs can start a few minutes late, and
+GitHub pauses them if the repo has no activity for 60 days.
+
 Strava only delivers webhook events for athletes who've authorized your app, and new apps are limited to a single
 athlete until Strava approves a higher limit — fine for personal use.
 
@@ -85,6 +94,7 @@ athlete until Strava approves a higher limit — fine for personal use.
 | GET | `/api/workouts/:id/preview` | build text, write nothing |
 | POST | `/api/workouts/:id/apply` | build and write now |
 | GET | `/api/admin/stats` | usage numbers (admins only) |
+| POST | `/internal/poll` | scheduled check for new workouts (secret required) |
 | POST | `/api/report` | file a GitHub issue from the in-app form |
 | GET | `/auth/status` | `{ full, inviteOnly }` for the home page (public) |
 | GET/POST | `/webhook/strava` | Strava verification / events |

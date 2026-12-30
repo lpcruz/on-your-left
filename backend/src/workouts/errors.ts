@@ -5,7 +5,7 @@ import supabase from '../db/client.ts';
  * our user id, the activity id and where it happened (never the error text). Must never throw:
  * it runs inside error handlers.
  */
-export async function recordError(userId: number | string, activityId: number | string | null, source: 'webhook' | 'sync' | 'apply') {
+export async function recordError(userId: number | string, activityId: number | string | null, source: 'webhook' | 'sync' | 'apply' | 'poll') {
   try {
     const id = activityId === null ? null : Number(activityId);
     const { error } = await supabase.from('workout_errors').insert({
