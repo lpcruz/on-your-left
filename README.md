@@ -12,7 +12,7 @@ Label a run **Workout** on Strava and Project Pahina adds one line of splits to 
 
 - The time of each work lap, in order, comma-separated. Under 90 seconds it's bare seconds (`36`, `67`, `84`); from 1:30 it's `m:ss`.
 - **Track reps** (a standard distance — 200m, 400m, 800m, 1k, mile…) show **times only**. Turn on the title toggle if you want the shape (`8x400`) in the title.
-- **Pace work** — tempo for time, hill sprints, fartlek (non-standard distances) — adds **`@ average mile pace`**, since pace is the point.
+- **Pace work** — tempo for time, hill sprints, fartlek (non-standard distances), and whole-minute timed reps (a set of 4:00s, 3:00s… even when the distance happens to land on a standard one) — adds **`@ average mile pace`**, since pace is the point.
 - **Hills:** on a steep climb (3%+ grade, from the lap's elevation gain) pace is grade-adjusted and labelled — `30 @ 4:05/mi GAP` — so a 5:36 uphill sprint reads as the mile-pace effort it was. Flat and rolling laps stay raw. Strava only reports a lap's climb, not net change, so downhill efforts aren't adjusted.
 - **Change from the previous rep (optional, profile toggle):** `36, 37 (↑1s), 1:53, 1:51 (↓2s)` — seconds under a minute, `m:ss` past it; ↑ = the time went up (slower), ↓ = faster, `=` = identical. Only compares matching reps (same standard distance, or similar timed laps), never a tempo against a sprint.
 - It's decided **lap by lap**, so one activity can combine everything: `1:12, 1:11, 1:13, 1:12, 20:00 @ 6:35/mi, 30 @ 6:30/mi, 29 @ 6:34/mi`. A single odd lap inside a run of the other kind (a GPS lap at 437m in a set of 400s) takes on its neighbours' style.

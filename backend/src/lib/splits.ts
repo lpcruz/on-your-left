@@ -289,7 +289,12 @@ function markTimedReps(laps: Lap[]): void {
       const counts = new Map<string, number>();
       for (const l of run) if (l.std) counts.set(l.std.label, (counts.get(l.std.label) ?? 0) + 1);
       const common = Math.max(0, ...counts.values());
-      if (common < run.length / 2) for (const l of run) l.std = null;
+      // Whole-minute efforts (4:00, 4:00, 4:01, 3:59) are timed, not distance reps, even when a steady
+      // runner's 4 minutes keeps landing on the same standard distance (≈1000m): the time is the
+      // set's definition, so what's worth showing is the pace. Needs 2:00+ so a 1:00 quarter can't match.
+      const minute = Math.round(median(run.map((l) => l.seconds)) / 60) * 60;
+      const wholeMinutes = minute >= 120 && run.every((l) => Math.abs(l.seconds - minute) <= 2);
+      if (common < run.length / 2 || wholeMinutes) for (const l of run) l.std = null;
     }
     start = end;
   }
