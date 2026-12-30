@@ -12,6 +12,7 @@ import sameOrigin from './middleware/sameOrigin.ts';
 import apiRouter from './routes/api.ts';
 import authRouter from './routes/auth.ts';
 import webhookRouter from './routes/webhook.ts';
+import internalRouter from './routes/internal.ts';
 import { assertEncryptionConfig } from './lib/crypto.ts';
 
 const app = express();
@@ -72,6 +73,7 @@ const csrfGuard = sameOrigin([
 app.use('/api', csrfGuard, apiRouter);
 app.use('/auth', csrfGuard, authRouter);
 app.use('/webhook', webhookRouter);
+app.use('/internal', internalRouter);
 
 app.get('/health', (_req, res) => res.json({ status: 'ok' }));
 

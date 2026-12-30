@@ -1,0 +1,28 @@
+name: Poll for new workouts
+
+# Strava's webhook doesn't fire when a run is only re-labelled "Workout", so ask the app to check
+# each athlete's recent runs every 30 minutes. (GitHub may start scheduled runs a few minutes late.)
+on:
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  poll:
+    name: Poll
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Ask the app to check recent runs
+        env:
+          APP_URL: ${{ secrets.APP_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$APP_URL" ] || [ -z "$CRON_SECRET" ]; then
+            echo "APP_URL / CRON_SECRET secrets are not set; nothing to do."
+            exit 0
+          fi
+          curl --fail --silent --show-error --max-time 60 -X POST \
+            -H "Authorization: Bearer $CRON_SECRET" "$APP_URL/internal/poll"
